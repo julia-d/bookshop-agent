@@ -13,7 +13,7 @@ its Definition of Done.
 - Run the app locally (needs Ollama on localhost:11434): `./mvnw spring-boot:run`
 - Full stack (app + Ollama): `docker compose --profile ollama up --build`
 - App only, against Ollama on the host: `docker compose up --build`
-- Pull the models by hand: `ollama pull qwen3:4b && ollama pull d1-omni:600m`
+- Pull the models by hand: `ollama pull qwen3:1.7b && ollama pull d1-omni:600m`
 - Reference sources (read-only, outside this repo). Clone once if `../ref` is missing:
   - `git clone --depth 1 --branch v0.8.0 https://github.com/spring-projects-experimental/spring-ai-agent ../ref/spring-ai-agent`
   - `git clone --depth 1 https://github.com/coffee-software-show/2026-12-06-bootiful-spring-ai-agent ../ref/bootiful`
@@ -23,7 +23,7 @@ its Definition of Done.
 - Spring AI Agent 0.8.0, group `org.springframework.experimental.ai`, version pinned:
   `spring-ai-agent`, `spring-ai-agent-session`, `spring-ai-agent-checkpoint`;
   test scope: `spring-ai-agent-test`
-- Ollama for chat (`qwen3:4b`; lightweight models only, the dev laptop is slow) and decisions (`d1-omni:600m`)
+- Ollama for chat (`qwen3:1.7b`, thinking on; lightweight models only, the dev laptop is slow) and decisions (`d1-omni:600m`)
 - H2 in file mode, `JdbcClient` for domain tables, plain static HTML + vanilla JS for the UI
 - Not used: Agent Utils, A2A, MCP, vector stores, front-end build tools
 

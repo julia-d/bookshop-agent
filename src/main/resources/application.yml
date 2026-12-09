@@ -8,10 +8,11 @@ spring:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: ${ACORN_CHAT_MODEL:qwen3:4b}
+        # qwen3:4b didn't fit the Docker memory on the dev laptop (swapped, timed out).
+        model: ${ACORN_CHAT_MODEL:qwen3:1.7b}
         temperature: 0.2
-        # qwen3:4b is Qwen3-4B-Thinking-2507: it always reasons. With think=true Ollama returns
-        # the reasoning separately; with false it leaks into the reply text.
+        # Keep thinking on: with think=false qwen3:1.7b answers "let me check" and skips the
+        # tool call. Ollama returns the reasoning separately, so the reply stays clean.
         think: true
         # Scene 1 needs 3 tool rounds; the 4th call started at 3,461 tokens, leaving no room in
         # the 4,096 default for reasoning plus the reply. Costs about 0.6 GB more RAM in Ollama.
@@ -44,8 +45,9 @@ spring:
           initialize-schema: always
   http:
     clients:
-      # The Ollama client uses Boot's RestClient.Builder. qwen3:4b on this CPU needed up to 21 min
-      # for one call, so the timeout is generous; it stops a hung Ollama blocking a chat forever.
+      # The Ollama client uses Boot's RestClient.Builder. CPU-only Ollama on the dev laptop is
+      # slow (qwen3:4b once needed 21 min for one call), so the timeout is generous; it stops a
+      # hung Ollama blocking a chat forever.
       read-timeout: 30m
   datasource:
     url: jdbc:h2:file:./data/acorn;AUTO_SERVER=TRUE
