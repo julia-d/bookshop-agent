@@ -14,15 +14,25 @@ MERGE INTO book (id, title, category, price) KEY (id) VALUES
     ('first-science-lab',      'My First Science Lab',                  'SCIENCE',    9.99),
     ('friendly-home-networks', 'The Friendly Guide to Home Networks',   'IT',        24.50);
 
-MERGE INTO customer_order (id, customer_id, status, ordered_at, delivered_at, address) KEY (id) VALUES
-    ('AA-1042', 'maya',   'DELAYED',    DATEADD('DAY', -9, CURRENT_TIMESTAMP),  NULL,
+-- Orders: insert missing rows, but on later starts refresh only the timestamps. Status and
+-- address are never overwritten, so an approved cancel or address change survives a restart.
+MERGE INTO customer_order t
+USING (VALUES
+    ('AA-1042', 'maya',   'DELAYED',    DATEADD('DAY', -9, CURRENT_TIMESTAMP),  CAST(NULL AS TIMESTAMP),
         '14 Willow Lane, Brookfield'),
     ('AA-1043', 'maya',   'DELIVERED',  DATEADD('DAY', -6, CURRENT_TIMESTAMP),  DATEADD('DAY', -2, CURRENT_TIMESTAMP),
         '14 Willow Lane, Brookfield'),
-    ('AA-1044', 'daniel', 'PROCESSING', DATEADD('DAY', -1, CURRENT_TIMESTAMP),  NULL,
+    ('AA-1044', 'daniel', 'PROCESSING', DATEADD('DAY', -1, CURRENT_TIMESTAMP),  CAST(NULL AS TIMESTAMP),
         'Hillside Primary School, 3 Orchard Road, Marlow Green'),
-    ('AA-1045', 'priya',  'SHIPPED',    DATEADD('DAY', -3, CURRENT_TIMESTAMP),  NULL,
-        '7 Harbour View, Flat 2, Eastport');
+    ('AA-1045', 'priya',  'SHIPPED',    DATEADD('DAY', -3, CURRENT_TIMESTAMP),  CAST(NULL AS TIMESTAMP),
+        '7 Harbour View, Flat 2, Eastport')
+) AS s (id, customer_id, status, ordered_at, delivered_at, address)
+ON t.id = s.id
+WHEN MATCHED THEN
+    UPDATE SET ordered_at = s.ordered_at, delivered_at = s.delivered_at
+WHEN NOT MATCHED THEN
+    INSERT (id, customer_id, status, ordered_at, delivered_at, address)
+    VALUES (s.id, s.customer_id, s.status, s.ordered_at, s.delivered_at, s.address);
 
 MERGE INTO order_line (order_id, book_id, qty) KEY (order_id, book_id) VALUES
     ('AA-1042', 'clouds-curious-kids',    1),

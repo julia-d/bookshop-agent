@@ -128,6 +128,11 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <configuration>
+                            <!-- Any class name: the ollama tag alone selects the tests,
+                                 so a tagged *Test isn't skipped by both plugins. -->
+                            <includes>
+                                <include>**/*.java</include>
+                            </includes>
                             <groups>ollama</groups>
                         </configuration>
                         <executions>

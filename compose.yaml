@@ -6,7 +6,8 @@
 # In both modes the app reaches Ollama on host.docker.internal:11434. With the `ollama`
 # profile, that is the bundled container (it publishes port 11434 on the host). Without it,
 # it is the Ollama installed on the host. So don't run both at once: the port would clash.
-# OLLAMA_BASE_URL overrides the address. The first start pulls about 5-6 GB of models.
+# OLLAMA_BASE_URL overrides the address, ACORN_CHAT_MODEL the chat model. The first start
+# pulls about 3 GB of models (qwen3:4b and d1-omni:600m).
 #
 # The app's Dockerfile arrives in Phase 6.
 
@@ -17,6 +18,7 @@ services:
       - "8080:8080"
     environment:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      ACORN_CHAT_MODEL: ${ACORN_CHAT_MODEL:-qwen3:4b}
     extra_hosts:
       # Makes host.docker.internal resolve on Linux too.
       - "host.docker.internal:host-gateway"
@@ -29,7 +31,9 @@ services:
         required: false
 
   ollama:
-    image: ollama/ollama
+    # Pinned: the decision endpoint needs a recent Ollama (0.40.4+), and a stale cached
+    # `latest` (0.30.10) didn't have it.
+    image: ollama/ollama:0.40.21
     profiles: ["ollama"]
     ports:
       - "11434:11434"
