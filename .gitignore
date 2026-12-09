@@ -32,3 +32,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local data (H2 database, checkpoints) ###
+data/
+
+### Local Claude notes ###
+CLAUDE.local.md

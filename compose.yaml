@@ -1,0 +1,41 @@
+# Acorn & Atlas Support Desk (a fictional shop).
+#
+#   Everything in Docker:          docker compose --profile ollama up --build
+#   App only, Ollama on the host:  docker compose up --build
+#
+# In both modes the app reaches Ollama on host.docker.internal:11434. With the `ollama`
+# profile, that is the bundled container (it publishes port 11434 on the host). Without it,
+# it is the Ollama installed on the host. So don't run both at once: the port would clash.
+# OLLAMA_BASE_URL overrides the address. The first start pulls about 5-6 GB of models.
+#
+# The app's Dockerfile arrives in Phase 6.
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      # Makes host.docker.internal resolve on Linux too.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # H2 database and checkpoints (./data/checkpoints): pending approvals survive restarts.
+      - acorn-data:/app/data
+    depends_on:
+      ollama:
+        condition: service_started
+        required: false
+
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  acorn-data:
+  ollama-models:

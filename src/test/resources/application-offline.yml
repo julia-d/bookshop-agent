@@ -1,0 +1,8 @@
+# Offline tests: in-memory H2 (a fresh database per Spring context) and no model pulls.
+spring:
+  ai:
+    ollama:
+      init:
+        pull-model-strategy: never
+  datasource:
+    url: jdbc:h2:mem:acorn-${random.uuid};DB_CLOSE_DELAY=-1

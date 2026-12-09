@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: acorn-atlas-support
+  ai:
+    model:
+      # No embeddings in this app (no vector store): don't create an EmbeddingModel.
+      embedding: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${ACORN_CHAT_MODEL:qwen3:4b}
+        temperature: 0.2
+        # qwen3:4b is Qwen3-4B-Thinking-2507: it always reasons. With think=true Ollama returns
+        # the reasoning separately; with false it leaks into the reply text.
+        think: true
+      decision:
+        model: d1-omni:600m
+      init:
+        pull-model-strategy: when_missing
+        timeout: 20m
+        embedding:
+          # Don't pull the default embedding model (mxbai-embed-large) on start.
+          include: false
+    session:
+      repository:
+        jdbc:
+          # The default "embedded" doesn't cover an H2 file database.
+          initialize-schema: always
+  datasource:
+    url: jdbc:h2:file:./data/acorn;AUTO_SERVER=TRUE
+  sql:
+    init:
+      # schema.sql and data.sql are idempotent, so they run on every start.
+      mode: always
+
+acorn:
+  session:
+    compaction-turns: 8
+    keep-last-turns: 4
+  triage:
+    anger-threshold: 0.6
+    repeat-threshold: 0.7
