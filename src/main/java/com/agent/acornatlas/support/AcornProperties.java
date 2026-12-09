@@ -8,7 +8,12 @@ import org.springframework.util.Assert;
  * The app's own settings ({@code acorn.*}, SPEC 6.10).
  */
 @ConfigurationProperties("acorn")
-public record AcornProperties(@DefaultValue Session session, @DefaultValue Triage triage) {
+public record AcornProperties(@DefaultValue Session session, @DefaultValue Triage triage,
+        @DefaultValue Checkpoints checkpoints) {
+
+    /** Where paused runs are kept, so a pending approval survives a restart (scene R). */
+    public record Checkpoints(@DefaultValue("./data/checkpoints") String directory) {
+    }
 
     /**
      * Session memory (SPEC 6.4): once {@code compactionTurns} turns are reached, keep only the

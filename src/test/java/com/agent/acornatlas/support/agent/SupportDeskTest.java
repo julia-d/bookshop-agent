@@ -1,6 +1,7 @@
 package com.agent.acornatlas.support.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.agent.acornatlas.support.testing.HazelScript.says;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.List;
@@ -43,7 +44,7 @@ class SupportDeskTest {
         int promptsBefore = chatModel.getPrompts().size();
         chatModel.replyWithToolCall("findOrders", "{}")
             .replyWithToolCall("trackShipment", "{\"orderId\":\"AA-1042\"}")
-            .reply("Your order AA-1042 is with Parcelway and should arrive in two days.");
+            .reply(says("Your order AA-1042 is with Parcelway and should arrive in two days."));
 
         ChatTurn turn = supportDesk.handle("desk-maya", "maya", "Where is my order? It's been a week.");
 
@@ -63,7 +64,7 @@ class SupportDeskTest {
 
     @Test
     void theCustomerComesFromTheSessionNotTheModel() {
-        chatModel.replyWithToolCall("findOrders", "{}").reply("You have one order on its way.");
+        chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have one order on its way."));
 
         ChatTurn turn = supportDesk.handle("desk-priya", "priya", "What did I order?");
 
@@ -77,7 +78,7 @@ class SupportDeskTest {
     @Test
     void anotherCustomersOrderIsRefusedToTheModel() {
         chatModel.replyWithToolCall("trackShipment", "{\"orderId\":\"AA-1045\"}")
-            .reply("I can't find that order on your account.");
+            .reply(says("I can't find that order on your account."));
 
         ChatTurn turn = supportDesk.handle("desk-maya-2", "maya", "Where is order AA-1045?");
 
@@ -127,7 +128,7 @@ class SupportDeskTest {
 
     @Test
     void theTranscriptHasTheCustomerMessageAndHazelsReplyWithHerToolCalls() {
-        chatModel.replyWithToolCall("findOrders", "{}").reply("You have two orders.");
+        chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders."));
 
         supportDesk.handle("desk-transcript", "maya", "What did I order?");
 
@@ -168,7 +169,7 @@ class SupportDeskTest {
             catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
             }
-            return new AssistantMessage("Thanks for waiting.");
+            return new AssistantMessage(says("Thanks for waiting."));
         });
         CompletableFuture<ChatTurn> first = CompletableFuture
             .supplyAsync(() -> supportDesk.handle("desk-busy", "maya", "Please hold on"));
@@ -180,7 +181,7 @@ class SupportDeskTest {
         release.countDown();
         assertThat(first.get(10, TimeUnit.SECONDS).reply()).isEqualTo("Thanks for waiting.");
         // Free again once the first run is done
-        chatModel.reply("Yes, I'm here.");
+        chatModel.reply(says("Yes, I'm here."));
         assertThat(supportDesk.handle("desk-busy", "maya", "Are you there?").reply()).isEqualTo("Yes, I'm here.");
     }
 

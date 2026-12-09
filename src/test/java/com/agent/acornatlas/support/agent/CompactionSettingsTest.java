@@ -1,6 +1,7 @@
 package com.agent.acornatlas.support.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.agent.acornatlas.support.testing.HazelScript.says;
 
 import java.util.List;
 
@@ -45,11 +46,11 @@ class CompactionSettingsTest {
 
         assertThat(inspector.stats("settings").compactions()).hasSize(1);
         assertThat(sessionService.getActiveMessages("settings")).extracting(Message::getText)
-            .isEqualTo(List.of("Message 3", "Reply 3"));
+            .isEqualTo(List.of("Message 3", says("Reply 3")));
     }
 
     private void talk(int turn) {
-        chatModel.reply("Reply " + turn);
+        chatModel.reply(says("Reply " + turn));
         supportDesk.handle("settings", "maya", "Message " + turn);
     }
 

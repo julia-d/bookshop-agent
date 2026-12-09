@@ -55,8 +55,9 @@ class ChatController {
     @GetMapping("/{sessionId}")
     ChatState get(@PathVariable String sessionId) {
         checkSessionId(sessionId);
-        // awaitingApproval and escalated get real values in Phases 3 and 4.
-        return new ChatState(transcript.list(sessionId), false, false, memory.stats(sessionId));
+        // escalated gets a real value in Phase 4.
+        return new ChatState(transcript.list(sessionId), supportDesk.isAwaitingApproval(sessionId), false,
+                memory.stats(sessionId));
     }
 
     @PostMapping("/{sessionId}")
@@ -69,8 +70,8 @@ class ChatController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown customer");
         }
         ChatTurn turn = supportDesk.handle(sessionId, request.customerId(), request.text());
-        // awaitingApproval, escalated and triage get real values in Phases 3 and 4 (SPEC 6.8).
-        return new ChatResponse(false, false, List.of(new ChatMessage("HAZEL", turn.reply())), null,
+        // escalated and triage get real values in Phase 4 (SPEC 6.8).
+        return new ChatResponse(turn.awaitingApproval(), false, List.of(new ChatMessage("HAZEL", turn.reply())), null,
                 turn.toolCalls());
     }
 

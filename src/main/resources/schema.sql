@@ -51,6 +51,11 @@ CREATE TABLE IF NOT EXISTS approval_request (
     decided_at  TIMESTAMP
 );
 
+-- One run proposes at most one action: creating the approval again when the run resumes is
+-- harmless. An index, not a table constraint, so it also reaches an existing database file.
+CREATE UNIQUE INDEX IF NOT EXISTS approval_run_idx ON approval_request (run_id);
+CREATE INDEX IF NOT EXISTS approval_session_idx ON approval_request (session_id, status);
+
 -- approval_id is unique: one approval can never create two refunds.
 CREATE TABLE IF NOT EXISTS refund (
     id          BIGINT AUTO_INCREMENT PRIMARY KEY,

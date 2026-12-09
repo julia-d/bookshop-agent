@@ -1,6 +1,7 @@
 package com.agent.acornatlas.support.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.agent.acornatlas.support.testing.HazelScript.says;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -30,7 +31,7 @@ class ChatControllerTest {
 
     @Test
     void postReturnsHazelsReplyAndHerToolCalls() {
-        chatModel.replyWithToolCall("findOrders", "{}").reply("You have two orders.");
+        chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders."));
 
         assertThat(mvc.post()
             .uri("/api/chat/http-maya")
@@ -65,7 +66,7 @@ class ChatControllerTest {
 
     @Test
     void aSessionOfAnotherCustomerIsAConflict() {
-        chatModel.reply("Hello Maya.");
+        chatModel.reply(says("Hello Maya."));
         assertThat(mvc.post()
             .uri("/api/chat/http-owned")
             .contentType(MediaType.APPLICATION_JSON)
@@ -81,7 +82,7 @@ class ChatControllerTest {
 
     @Test
     void getReturnsTheTranscriptAndTheMemoryStats() {
-        chatModel.reply("Hello Maya, how can I help?");
+        chatModel.reply(says("Hello Maya, how can I help?"));
         assertThat(mvc.post()
             .uri("/api/chat/http-get")
             .contentType(MediaType.APPLICATION_JSON)
@@ -119,7 +120,7 @@ class ChatControllerTest {
             catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
             }
-            return new AssistantMessage("Thanks for waiting.");
+            return new AssistantMessage(says("Thanks for waiting."));
         });
         CompletableFuture<Void> first = CompletableFuture.runAsync(() -> assertThat(mvc.post()
             .uri("/api/chat/http-busy")
