@@ -26,4 +26,11 @@ public class CustomerRepository {
             .list();
     }
 
+    public boolean exists(String id) {
+        return jdbc.sql("SELECT COUNT(*) FROM customer WHERE id = :id")
+            .param("id", id)
+            .query(Integer.class)
+            .single() > 0;
+    }
+
 }

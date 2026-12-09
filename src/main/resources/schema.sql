@@ -84,3 +84,11 @@ CREATE TABLE IF NOT EXISTS transcript (
 );
 
 CREATE INDEX IF NOT EXISTS transcript_session_idx ON transcript (session_id, id);
+
+-- One row per chat: the first message binds the browser session to its customer, so tools can
+-- find the customer from the session id (the model never supplies it).
+CREATE TABLE IF NOT EXISTS chat_session (
+    session_id  VARCHAR(64) PRIMARY KEY,
+    customer_id VARCHAR(32) NOT NULL REFERENCES customer (id),
+    created_at  TIMESTAMP   NOT NULL
+);

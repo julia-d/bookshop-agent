@@ -13,6 +13,9 @@ spring:
         # qwen3:4b is Qwen3-4B-Thinking-2507: it always reasons. With think=true Ollama returns
         # the reasoning separately; with false it leaks into the reply text.
         think: true
+        # Scene 1 needs 3 tool rounds; the 4th call started at 3,461 tokens, leaving no room in
+        # the 4,096 default for reasoning plus the reply. Costs about 0.6 GB more RAM in Ollama.
+        num-ctx: 8192
       decision:
         model: d1-omni:600m
       init:
@@ -21,11 +24,29 @@ spring:
         embedding:
           # Don't pull the default embedding model (mxbai-embed-large) on start.
           include: false
+    tools:
+      # SPEC 6.2: at most 5 calls per tool and 12 per customer message. Going over fails the run
+      # and the customer gets the fixed "trouble" line (SPEC 6.6). return_error_response would
+      # hand the model an error and ask again, with no cap on rounds (minutes each here).
+      limits:
+        max-calls-per-tool-default: 5
+        max-total-tool-calls: 12
+        on-limit-exceeded: throw
+    retry:
+      # Despite the name this is maxRetries (default 10, with backoff), and read timeouts are
+      # retried. With a 30-minute read timeout even one retry is too long: no retries, the
+      # customer gets the fixed "trouble" line (SPEC 6.6).
+      max-attempts: 0
     session:
       repository:
         jdbc:
           # The default "embedded" doesn't cover an H2 file database.
           initialize-schema: always
+  http:
+    clients:
+      # The Ollama client uses Boot's RestClient.Builder. qwen3:4b on this CPU needed up to 21 min
+      # for one call, so the timeout is generous; it stops a hung Ollama blocking a chat forever.
+      read-timeout: 30m
   datasource:
     url: jdbc:h2:file:./data/acorn;AUTO_SERVER=TRUE
   sql:

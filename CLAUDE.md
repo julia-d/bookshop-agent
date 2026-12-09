@@ -29,7 +29,8 @@ its Definition of Done.
 
 # Architecture rules
 - Each customer message is one run of the top-level `GraphAgent`, identified by
-  `new RunIdentification(<new run id>, <chat session id>)`. One run per message, one session per chat.
+  `RunIdentification.forSession(<chat session id>)`, i.e. `new RunIdentification(sessionId, runId)`
+  (session id first) with a new run id. One run per message, one session per chat.
 - `SessionFeature` (with 2.1 compaction) and `CheckpointFeature(FileCheckpointStore)` go on the
   top-level agent only. Subagents can't have them.
 - Hazel is a `ChatClientAgent` subagent (default DELEGATED propagation). Never add
