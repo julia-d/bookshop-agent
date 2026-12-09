@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,10 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 import com.agent.acornatlas.support.agent.ChatTurn;
 import com.agent.acornatlas.support.agent.SupportDesk;
 import com.agent.acornatlas.support.agent.ToolCallRecord;
+import com.agent.acornatlas.support.session.SessionMemoryInspector;
+import com.agent.acornatlas.support.session.SessionMemoryStats;
 import com.agent.acornatlas.support.shop.CustomerRepository;
+import com.agent.acornatlas.support.transcript.TranscriptEntry;
+import com.agent.acornatlas.support.transcript.TranscriptRepository;
 
 /**
- * The customer chat API. Phase 1: post a message, get Hazel's reply and her tool calls.
+ * The customer chat API: post a message and get Hazel's reply and her tool calls; read the
+ * chat back with its memory stats.
  */
 @RestController
 @RequestMapping("/api/chat")
@@ -30,16 +36,32 @@ class ChatController {
 
     private final CustomerRepository customers;
 
-    ChatController(SupportDesk supportDesk, CustomerRepository customers) {
+    private final TranscriptRepository transcript;
+
+    private final SessionMemoryInspector memory;
+
+    ChatController(SupportDesk supportDesk, CustomerRepository customers, TranscriptRepository transcript,
+            SessionMemoryInspector memory) {
         this.supportDesk = supportDesk;
         this.customers = customers;
+        this.transcript = transcript;
+        this.memory = memory;
+    }
+
+    /**
+     * The chat as the UI shows it, plus what the behind-the-scenes panel needs (SPEC 6.8). An
+     * unknown session is an empty chat.
+     */
+    @GetMapping("/{sessionId}")
+    ChatState get(@PathVariable String sessionId) {
+        checkSessionId(sessionId);
+        // awaitingApproval and escalated get real values in Phases 3 and 4.
+        return new ChatState(transcript.list(sessionId), false, false, memory.stats(sessionId));
     }
 
     @PostMapping("/{sessionId}")
     ChatResponse post(@PathVariable String sessionId, @RequestBody ChatRequest request) {
-        if (!SESSION_ID.matcher(sessionId).matches()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid session id");
-        }
+        checkSessionId(sessionId);
         if (request.text() == null || request.text().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "text is required");
         }
@@ -52,7 +74,17 @@ class ChatController {
                 turn.toolCalls());
     }
 
+    private static void checkSessionId(String sessionId) {
+        if (!SESSION_ID.matcher(sessionId).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid session id");
+        }
+    }
+
     record ChatRequest(String customerId, String text) {
+    }
+
+    record ChatState(List<TranscriptEntry> transcript, boolean awaitingApproval, boolean escalated,
+            SessionMemoryStats memory) {
     }
 
     record ChatMessage(String author, String text) {

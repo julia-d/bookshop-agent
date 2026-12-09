@@ -1,11 +1,16 @@
 package com.agent.acornatlas.support.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.agent.test.ScriptedChatModel;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -13,6 +18,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
+import com.agent.acornatlas.support.transcript.Author;
+import com.agent.acornatlas.support.transcript.TranscriptEntry;
+import com.agent.acornatlas.support.transcript.TranscriptRepository;
 
 /**
  * One customer message through the whole agent run, with a scripted chat model.
@@ -26,6 +34,9 @@ class SupportDeskTest {
 
     @Autowired
     ScriptedChatModel chatModel;
+
+    @Autowired
+    TranscriptRepository transcript;
 
     @Test
     void sceneOneLooksUpTheOrderAndItsShipment() {
@@ -112,6 +123,71 @@ class SupportDeskTest {
 
         assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
         assertThat(turn.toolCalls()).isEmpty();
+    }
+
+    @Test
+    void theTranscriptHasTheCustomerMessageAndHazelsReplyWithHerToolCalls() {
+        chatModel.replyWithToolCall("findOrders", "{}").reply("You have two orders.");
+
+        supportDesk.handle("desk-transcript", "maya", "What did I order?");
+
+        assertThat(transcript.list("desk-transcript")).satisfiesExactly(customer -> {
+            assertThat(customer.author()).isEqualTo(Author.CUSTOMER);
+            assertThat(customer.text()).isEqualTo("What did I order?");
+            assertThat(customer.metadata()).isNull();
+        }, hazel -> {
+            assertThat(hazel.author()).isEqualTo(Author.HAZEL);
+            assertThat(hazel.text()).isEqualTo("You have two orders.");
+            assertThat(hazel.metadata().path("toolCalls").path(0).path("name").asString()).isEqualTo("findOrders");
+        });
+    }
+
+    @Test
+    void aFailedRunIsRecordedAsASystemEntryBeforeTheFixedLine() {
+        chatModel.failure("model down");
+
+        supportDesk.handle("desk-failed", "maya", "Hello?");
+
+        assertThat(transcript.list("desk-failed")).extracting(TranscriptEntry::author)
+            .containsExactly(Author.CUSTOMER, Author.SYSTEM, Author.HAZEL);
+        assertThat(transcript.list("desk-failed")).satisfiesExactly(
+                customer -> assertThat(customer.text()).isEqualTo("Hello?"),
+                system -> assertThat(system.text()).contains("model down"),
+                hazel -> assertThat(hazel.text()).isEqualTo(SupportDesk.TROUBLE_REPLY));
+    }
+
+    @Test
+    void aSecondMessageWhileHazelIsAnsweringIsRefused() throws Exception {
+        CountDownLatch modelCalled = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        chatModel.replyWhen("Please hold on", () -> {
+            modelCalled.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return new AssistantMessage("Thanks for waiting.");
+        });
+        CompletableFuture<ChatTurn> first = CompletableFuture
+            .supplyAsync(() -> supportDesk.handle("desk-busy", "maya", "Please hold on"));
+        assertThat(modelCalled.await(10, TimeUnit.SECONDS)).isTrue();
+
+        assertThatExceptionOfType(SessionBusyException.class)
+            .isThrownBy(() -> supportDesk.handle("desk-busy", "maya", "Are you there?"));
+
+        release.countDown();
+        assertThat(first.get(10, TimeUnit.SECONDS).reply()).isEqualTo("Thanks for waiting.");
+        // Free again once the first run is done
+        chatModel.reply("Yes, I'm here.");
+        assertThat(supportDesk.handle("desk-busy", "maya", "Are you there?").reply()).isEqualTo("Yes, I'm here.");
+    }
+
+    @Test
+    void theSystemEntryTextIsNeverNullAndShort() {
+        assertThat(SupportDesk.describe(new IllegalStateException())).isEqualTo("IllegalStateException");
+        assertThat(SupportDesk.describe(new IllegalStateException("x".repeat(1000)))).hasSize(303).endsWith("...");
     }
 
     private List<String> lastToolResponses() {

@@ -2,9 +2,11 @@ package com.agent.acornatlas.support.agent;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.ai.agent.ExecutionContext;
 import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -30,10 +32,13 @@ public class HazelTools {
 
     private final ChatSessionRepository sessions;
 
-    public HazelTools(OrderRepository orders, Faq faq, ChatSessionRepository sessions) {
+    private final SessionRecallTools recall;
+
+    public HazelTools(OrderRepository orders, Faq faq, ChatSessionRepository sessions, SessionRecallTools recall) {
         this.orders = orders;
         this.faq = faq;
         this.sessions = sessions;
+        this.recall = recall;
     }
 
     @Tool(description = "List the current customer's orders: order id, order date, status and book titles.")
@@ -58,14 +63,30 @@ public class HazelTools {
         return faq.search(question);
     }
 
+    /**
+     * Wraps {@link SessionRecallTools}, which looks for its own session-id key in the tool
+     * context; {@code ChatClientAgent} only puts the {@link ExecutionContext} there.
+     */
+    @Tool(name = "conversation_search", description = "Search this chat's earlier messages, including ones you "
+            + "can no longer see, for keywords. Returns the matching messages.")
+    public String conversationSearch(@ToolParam(description = "A few keywords, separated by commas, like "
+            + "'return, duplicate'") String keywords, ToolContext toolContext) {
+        return recall.conversationSearch(keywords, null, null,
+                new ToolContext(Map.of(SessionRecallTools.SESSION_ID_CONTEXT_KEY, sessionId(toolContext))));
+    }
+
     private String customerId(ToolContext toolContext) {
+        String sessionId = sessionId(toolContext);
+        return sessions.customerOf(sessionId)
+            .orElseThrow(() -> new IllegalStateException("This chat has no customer"));
+    }
+
+    private static String sessionId(ToolContext toolContext) {
         ExecutionContext context = (toolContext != null ? ExecutionContext.from(toolContext.getContext()) : null);
         if (context == null) {
             throw new IllegalStateException("No agent run in the tool context");
         }
-        String sessionId = context.getRunId().sessionId();
-        return sessions.customerOf(sessionId)
-            .orElseThrow(() -> new IllegalStateException("Session " + sessionId + " has no customer"));
+        return context.getRunId().sessionId();
     }
 
     /** "#aa-1042 " → "AA-1042". */

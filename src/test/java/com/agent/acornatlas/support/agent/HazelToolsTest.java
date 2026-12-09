@@ -12,7 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.agent.ExecutionContext;
 import org.springframework.ai.agent.ExecutionPipeline;
 import org.springframework.ai.agent.RunIdentification;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.session.CreateSessionRequest;
+import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.agent.acornatlas.support.session.ChatSessionRepository;
@@ -33,6 +36,9 @@ class HazelToolsTest {
 
     @Autowired
     ChatSessionRepository sessions;
+
+    @Autowired
+    SessionService sessionService;
 
     @BeforeEach
     void bindSessions() {
@@ -100,6 +106,23 @@ class HazelToolsTest {
             .first()
             .extracting(FaqEntry::title)
             .isEqualTo("Shipping times and delivery");
+    }
+
+    @Test
+    void conversationSearchLooksOnlyInTheRunsSession() {
+        sessionService.create(CreateSessionRequest.builder().id("tools-recall-a").build());
+        sessionService.appendMessage("tools-recall-a", new UserMessage("I'll return it, it was a duplicate gift."));
+        sessionService.create(CreateSessionRequest.builder().id("tools-recall-b").build());
+        sessionService.appendMessage("tools-recall-b", new UserMessage("I placed a duplicate order by mistake."));
+
+        assertThat(tools.conversationSearch("duplicate", toolContext("tools-recall-a"))).contains("duplicate gift")
+            .doesNotContain("duplicate order");
+    }
+
+    @Test
+    void conversationSearchNeedsAKeyword() {
+        assertThat(tools.conversationSearch(" , ", toolContext("tools-maya")))
+            .contains("needs at least one keyword");
     }
 
     private static ToolContext toolContext(String sessionId) {

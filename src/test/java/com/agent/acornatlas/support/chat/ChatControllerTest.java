@@ -2,8 +2,13 @@ package com.agent.acornatlas.support.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.agent.test.ScriptedChatModel;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -72,6 +77,65 @@ class ChatControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"customerId\":\"priya\",\"text\":\"Hi\"}"))
             .hasStatus(409);
+    }
+
+    @Test
+    void getReturnsTheTranscriptAndTheMemoryStats() {
+        chatModel.reply("Hello Maya, how can I help?");
+        assertThat(mvc.post()
+            .uri("/api/chat/http-get")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"customerId\":\"maya\",\"text\":\"Hi\"}"))
+            .hasStatusOk();
+
+        assertThat(mvc.get().uri("/api/chat/http-get")).hasStatusOk()
+            .bodyJson()
+            .hasPathSatisfying("$.transcript[*].author", authors -> assertThat(authors).asList()
+                .containsExactly("CUSTOMER", "HAZEL"))
+            .hasPathSatisfying("$.transcript[1].text", text -> assertThat(text).isEqualTo("Hello Maya, how can I help?"))
+            .hasPathSatisfying("$.memory.eventCount", count -> assertThat(count).isEqualTo(2))
+            .hasPathSatisfying("$.memory.compactions", compactions -> assertThat(compactions).asList().isEmpty())
+            .hasPathSatisfying("$.awaitingApproval", value -> assertThat(value).isEqualTo(false))
+            .hasPathSatisfying("$.escalated", value -> assertThat(value).isEqualTo(false));
+    }
+
+    @Test
+    void getOfAnUnknownSessionIsAnEmptyChat() {
+        assertThat(mvc.get().uri("/api/chat/http-never-used")).hasStatusOk()
+            .bodyJson()
+            .hasPathSatisfying("$.transcript", transcript -> assertThat(transcript).asList().isEmpty())
+            .hasPathSatisfying("$.memory.eventCount", count -> assertThat(count).isEqualTo(0));
+    }
+
+    @Test
+    void aMessageWhileHazelIsAnsweringIsAConflict() throws Exception {
+        CountDownLatch modelCalled = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        chatModel.replyWhen("Please hold on", () -> {
+            modelCalled.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return new AssistantMessage("Thanks for waiting.");
+        });
+        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> assertThat(mvc.post()
+            .uri("/api/chat/http-busy")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"customerId\":\"maya\",\"text\":\"Please hold on\"}"))
+            .hasStatusOk());
+        assertThat(modelCalled.await(10, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(mvc.post()
+            .uri("/api/chat/http-busy")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"customerId\":\"maya\",\"text\":\"Hello?\"}"))
+            .hasStatus(409);
+
+        release.countDown();
+        first.get(10, TimeUnit.SECONDS);
     }
 
     @Test
