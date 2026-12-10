@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 /**
  * Records the tool calls of each run, keyed by run id. Installed on the top-level agent, so
  * it also sees the tool calls of the Hazel subagent. A call refused by a tool call limit
- * never reaches the tool, so it isn't recorded.
+ * never reaches the tool, so it isn't recorded. Failed calls show only a {@link ToolRefusal}
+ * message: the records reach the customer page's Behind-the-scenes panel.
  */
 @Component
 public class ToolCallRecorder implements ToolCallInterceptor {
@@ -29,9 +30,26 @@ public class ToolCallRecorder implements ToolCallInterceptor {
             return result;
         }
         catch (RuntimeException ex) {
-            calls.add(new ToolCallRecord(name, arguments, "failed: " + ex.getMessage()));
+            calls.add(new ToolCallRecord(name, arguments, failure(ex)));
             throw ex;
         }
+    }
+
+    static final String UNEXPECTED_FAILURE = "failed: the tool failed unexpectedly (details in the server log)";
+
+    /**
+     * What the panel shows for a failed call: a {@link ToolRefusal} message (written for the
+     * model, no internals), anything else as a fixed line. Tool callbacks wrap the exception, so
+     * the cause chain is searched.
+     */
+    static String failure(Throwable ex) {
+        Throwable cause = ex;
+        for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
+            if (cause instanceof ToolRefusal refusal) {
+                return "failed: " + refusal.getMessage();
+            }
+        }
+        return UNEXPECTED_FAILURE;
     }
 
     /**

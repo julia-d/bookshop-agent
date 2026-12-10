@@ -1,5 +1,7 @@
 package com.agent.acornatlas.support.agent;
 
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +16,13 @@ import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.InteractionRequiredException;
 import org.springframework.ai.agent.RunIdentification;
 import org.springframework.ai.agent.graph.GraphAgent;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
+
+import tools.jackson.core.JacksonException;
 
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.ApprovalRequest;
@@ -209,7 +217,8 @@ public class SupportDesk {
 
     private String failed(String sessionId, RunIdentification runId, RuntimeException ex) {
         log.warn("Run {} of session {} failed", runId.runId(), sessionId, ex);
-        transcript.append(sessionId, Author.SYSTEM, "Hazel's run failed: " + describe(ex),
+        transcript.append(sessionId, Author.SYSTEM,
+                "Hazel's run failed: " + describe(ex) + " (run " + runId.runId() + "; details in the server log)",
                 Map.of("runId", runId.runId()));
         // A request the failed run created but never paused on would lock the chat for good
         approvals.findByRunId(runId.runId())
@@ -221,15 +230,46 @@ public class SupportDesk {
     /** An empty answer is a failed run, not a blank chat bubble. */
     private static String requireText(@Nullable String output) {
         if (output == null || output.isBlank()) {
-            throw new IllegalStateException("Hazel's answer had no text");
+            throw new EmptyAnswerException();
         }
         return output;
     }
 
-    /** The error for the SYSTEM row: never null, and short (the full one is in the log). */
+    /**
+     * The reason for the SYSTEM row, which the customer page's Behind-the-scenes panel shows: a
+     * fixed text per kind of failure, never the exception's own message (it can hold internal
+     * URLs or SQL). The log has the full exception. Exceptions arrive wrapped by the agent run,
+     * so the cause chain is searched.
+     */
     static String describe(Throwable ex) {
-        String text = ex.getClass().getSimpleName() + (ex.getMessage() == null ? "" : ": " + ex.getMessage());
-        return text.length() <= 300 ? text : text.substring(0, 300) + "...";
+        Throwable cause = ex;
+        for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
+            if (cause instanceof ToolLimitGuardAdvisor.ToolCallLimitReachedException) {
+                return "Hazel reached the tool call limit";
+            }
+            if (cause instanceof EmptyAnswerException || cause instanceof JacksonException) {
+                return "Hazel's answer was empty or couldn't be read";
+            }
+            // OllamaApi turns HTTP errors into these (RetryUtils.DEFAULT_RESPONSE_ERROR_HANDLER)
+            if (cause instanceof NonTransientAiException || cause instanceof TransientAiException
+                    || cause instanceof RestClientResponseException) {
+                return "the model service returned an error";
+            }
+            if (cause instanceof ResourceAccessException || cause instanceof SocketTimeoutException
+                    || cause instanceof ConnectException) {
+                return "the model didn't answer in time or couldn't be reached";
+            }
+        }
+        return "an unexpected error";
+    }
+
+    /** The run finished without any text for the customer. */
+    static class EmptyAnswerException extends IllegalStateException {
+
+        EmptyAnswerException() {
+            super("Hazel's answer had no text");
+        }
+
     }
 
 }

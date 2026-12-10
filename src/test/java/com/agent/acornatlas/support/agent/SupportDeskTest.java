@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static com.agent.acornatlas.support.testing.HazelScript.says;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -16,7 +18,11 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 import com.agent.acornatlas.support.transcript.Author;
@@ -97,6 +103,11 @@ class SupportDeskTest {
 
         assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
         assertThat(turn.toolCalls()).hasSize(5);
+        assertThat(transcript.list("desk-maya-3")).filteredOn(entry -> entry.author() == Author.SYSTEM)
+            .singleElement()
+            .extracting(TranscriptEntry::text)
+            .asString()
+            .startsWith("Hazel's run failed: Hazel reached the tool call limit (run ");
     }
 
     @Test
@@ -203,7 +214,10 @@ class SupportDeskTest {
             .containsExactly(Author.CUSTOMER, Author.SYSTEM, Author.HAZEL);
         assertThat(transcript.list("desk-failed")).satisfiesExactly(
                 customer -> assertThat(customer.text()).isEqualTo("Hello?"),
-                system -> assertThat(system.text()).contains("model down"),
+                system -> assertThat(system.text()).startsWith("Hazel's run failed: an unexpected error (run ")
+                    .endsWith("; details in the server log)")
+                    .as("never the exception's own text")
+                    .doesNotContain("model down", "IllegalStateException"),
                 hazel -> assertThat(hazel.text()).isEqualTo(SupportDesk.TROUBLE_REPLY));
     }
 
@@ -236,9 +250,70 @@ class SupportDeskTest {
     }
 
     @Test
-    void theSystemEntryTextIsNeverNullAndShort() {
-        assertThat(SupportDesk.describe(new IllegalStateException())).isEqualTo("IllegalStateException");
-        assertThat(SupportDesk.describe(new IllegalStateException("x".repeat(1000)))).hasSize(303).endsWith("...");
+    void theSystemEntryNamesTheKindOfFailureNeverTheExceptionText() {
+        assertThat(SupportDesk.describe(new IllegalStateException("jdbc:h2:file:./data/acorn SELECT * FROM refund")))
+            .isEqualTo("an unexpected error");
+        assertThat(SupportDesk.describe(new IllegalStateException()))
+            .isEqualTo("an unexpected error");
+        assertThat(SupportDesk.describe(new ToolLimitGuardAdvisor.ToolCallLimitReachedException("limit")))
+            .isEqualTo("Hazel reached the tool call limit");
+        assertThat(SupportDesk.describe(new SupportDesk.EmptyAnswerException()))
+            .isEqualTo("Hazel's answer was empty or couldn't be read");
+        assertThat(SupportDesk.describe(new RuntimeException(new tools.jackson.core.exc.StreamReadException(null, "Unexpected character"))))
+            .isEqualTo("Hazel's answer was empty or couldn't be read");
+        assertThat(SupportDesk.describe(new IllegalStateException("run failed",
+                new ResourceAccessException("I/O error on POST request for \"http://ollama:11434/api/chat\"",
+                        new SocketTimeoutException("Read timed out")))))
+            .as("found in the cause chain")
+            .isEqualTo("the model didn't answer in time or couldn't be reached");
+        assertThat(SupportDesk.describe(new RuntimeException(new ConnectException("Connection refused"))))
+            .isEqualTo("the model didn't answer in time or couldn't be reached");
+        assertThat(SupportDesk.describe(HttpServerErrorException.create(HttpStatus.INTERNAL_SERVER_ERROR,
+                "model 'qwen3:1.7b' not found", HttpHeaders.EMPTY, new byte[0], null)))
+            .isEqualTo("the model service returned an error");
+        assertThat(SupportDesk.describe(new RuntimeException(new org.springframework.ai.retry.NonTransientAiException(
+                "HTTP 404 - {\"error\":\"model not found\"}"))))
+            .as("how OllamaApi reports an HTTP error")
+            .isEqualTo("the model service returned an error");
+        assertThat(SupportDesk.describe(new org.springframework.ai.retry.TransientAiException("HTTP 503")))
+            .isEqualTo("the model service returned an error");
+    }
+
+    @Test
+    void anEmptyRunIsRecordedAsAnEmptyAnswer() {
+        chatModel.replyWithToolCall("findOrders", "{}").reply("").reply("");
+
+        supportDesk.handle("desk-empty-note", "maya", "Where is my order?");
+
+        assertThat(transcript.list("desk-empty-note")).filteredOn(entry -> entry.author() == Author.SYSTEM)
+            .singleElement()
+            .extracting(TranscriptEntry::text)
+            .asString()
+            .startsWith("Hazel's run failed: Hazel's answer was empty or couldn't be read (run ");
+    }
+
+    @Test
+    void aToolRefusalIsShownButAnyOtherToolErrorIsNot() {
+        assertThat(ToolCallRecorder.failure(new RuntimeException("wrapped", new ToolRefusal("orderId is missing"))))
+            .isEqualTo("failed: orderId is missing");
+        assertThat(ToolCallRecorder.failure(new IllegalStateException("This chat has no customer")))
+            .isEqualTo(ToolCallRecorder.UNEXPECTED_FAILURE);
+        assertThat(ToolCallRecorder.failure(new RuntimeException("Table \"ORDERS\" not found; SQL statement")))
+            .isEqualTo(ToolCallRecorder.UNEXPECTED_FAILURE);
+    }
+
+    @Test
+    void aRefusedToolCallShowsTheRefusalInThePanel() {
+        chatModel.replyWithToolCall("trackShipment", "{\"carrier\":\"USPS\"}")
+            .reply(says("Let me look that up properly."));
+
+        ChatTurn turn = supportDesk.handle("desk-refusal", "maya", "Where is my order?");
+
+        assertThat(turn.toolCalls()).singleElement()
+            .extracting(ToolCallRecord::result)
+            .isEqualTo("failed: " + HazelTools.MISSING_ORDER_ID);
+        assertThat(lastToolResponses()).as("the model gets the same hint")
+            .anySatisfy(text -> assertThat(text).contains(HazelTools.MISSING_ORDER_ID));
     }
 
     private List<String> lastToolResponses() {

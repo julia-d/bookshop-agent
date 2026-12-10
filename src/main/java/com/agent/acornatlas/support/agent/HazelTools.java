@@ -57,10 +57,10 @@ public class HazelTools {
         String id = normalize(orderId);
         if (id.isEmpty()) {
             // Small models fill in other fields and leave the id out; "no order found" sent them looping
-            throw new IllegalArgumentException(MISSING_ORDER_ID);
+            throw new ToolRefusal(MISSING_ORDER_ID);
         }
         return orders.findTracking(id, customerId(toolContext))
-            .orElseThrow(() -> new IllegalArgumentException(
+            .orElseThrow(() -> new ToolRefusal(
                     "No order " + id + " found for this customer. Call findOrders to see their orders."));
     }
 
