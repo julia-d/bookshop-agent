@@ -44,7 +44,8 @@ class HazelConfiguration {
      * Hazel's client: her system prompt and read-only tools. No memory advisor: the agent run
      * carries the conversation (and never {@code SessionAdvisors}). The autoconfigured builder
      * brings the tool call limits ({@code spring.ai.tools.limits}); the guard turns a broken
-     * limit into a failed run.
+     * limit into a failed run. A model call that thinks itself out of an answer is retried once
+     * without thinking ({@link ThinkingFallbackAdvisor}).
      */
     @Bean
     ChatClient hazelChatClient(ChatClient.Builder builder, HazelTools tools,
@@ -52,7 +53,8 @@ class HazelConfiguration {
         return builder.clone()
             .defaultSystem(systemPrompt)
             .defaultTools(tools)
-            .defaultAdvisors(new ToolLimitGuardAdvisor(), new EscalationNoteAdvisor(escalations))
+            .defaultAdvisors(new ToolLimitGuardAdvisor(), new EscalationNoteAdvisor(escalations),
+                    new ThinkingFallbackAdvisor())
             .build();
     }
 
@@ -70,7 +72,7 @@ class HazelConfiguration {
             EscalationRepository escalations) {
         return ChatClientAgent.builder(builder.clone()
             .defaultSystem(systemPrompt)
-            .defaultAdvisors(new EscalationNoteAdvisor(escalations))
+            .defaultAdvisors(new EscalationNoteAdvisor(escalations), new ThinkingFallbackAdvisor())
             .build()).build();
     }
 

@@ -17,6 +17,12 @@ spring:
         # Scene 1 needs 3 tool rounds; the 4th call started at 3,461 tokens, leaving no room in
         # the 4,096 default for reasoning plus the reply. Costs about 0.6 GB more RAM in Ollama.
         num-ctx: 8192
+        # Caps thinking plus answer per call. Normal calls use 200-600 tokens, the longest good one
+        # 1,158 (a tool call after long thinking). qwen3:1.7b sometimes
+        # thinks without end (3,450 tokens in 13 min once); at about 1.7 tokens/s the cap stops it
+        # after about 15 minutes, inside the 30-minute read timeout,
+        # and ThinkingFallbackAdvisor retries it once with thinking off if the tools already answered.
+        num-predict: 1600
       decision:
         model: d1-omni:600m
       init:

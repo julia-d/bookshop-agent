@@ -127,6 +127,56 @@ class SupportDeskTest {
     }
 
     @Test
+    void anEmptyAnswerAfterTheToolsIsAskedAgainOnce() {
+        int promptsBefore = chatModel.getPrompts().size();
+        chatModel.replyWithToolCall("findOrders", "{}")
+            .reply("")
+            .reply(says("Your order AA-1042 is on its way."));
+
+        ChatTurn turn = supportDesk.handle("desk-maya-empty", "maya", "Where is my order?");
+
+        assertThat(turn.reply()).isEqualTo("Your order AA-1042 is on its way.");
+        assertThat(turn.toolCalls()).extracting(ToolCallRecord::name).containsExactly("findOrders");
+        assertThat(chatModel.getPrompts()).as("tool call, empty answer, retry").hasSize(promptsBefore + 3);
+        assertThat(chatModel.getPrompts().get(promptsBefore + 2).getInstructions())
+            .as("the retry repeats the same call")
+            .isEqualTo(chatModel.getPrompts().get(promptsBefore + 1).getInstructions());
+    }
+
+    @Test
+    void twoEmptyAnswersGiveTheFixedLine() {
+        int promptsBefore = chatModel.getPrompts().size();
+        chatModel.replyWithToolCall("findOrders", "{}").reply("").reply("");
+
+        ChatTurn turn = supportDesk.handle("desk-maya-empty-2", "maya", "Where is my order?");
+
+        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(chatModel.getPrompts()).as("tool call, empty answer, one retry only").hasSize(promptsBefore + 3);
+    }
+
+    /** Without thinking the model would skip the lookup and answer on no data. */
+    @Test
+    void anEmptyAnswerBeforeAnyToolResultIsNotAskedAgain() {
+        int promptsBefore = chatModel.getPrompts().size();
+        chatModel.reply("");
+
+        ChatTurn turn = supportDesk.handle("desk-maya-empty-3", "maya", "Where is my order?");
+
+        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(chatModel.getPrompts()).as("no retry").hasSize(promptsBefore + 1);
+    }
+
+    @Test
+    void aGoodAnswerIsNotAskedAgain() {
+        int promptsBefore = chatModel.getPrompts().size();
+        chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders."));
+
+        supportDesk.handle("desk-maya-good", "maya", "What did I order?");
+
+        assertThat(chatModel.getPrompts()).as("tool call and answer, no retry").hasSize(promptsBefore + 2);
+    }
+
+    @Test
     void theTranscriptHasTheCustomerMessageAndHazelsReplyWithHerToolCalls() {
         chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders."));
 

@@ -22,8 +22,11 @@ import com.agent.acornatlas.support.AcornProperties;
 /**
  * Triage with one decision-model call over the recent conversation (SPEC 4.3, 6.3).
  * Escalates on anger (the most likely satisfaction level is {@code unhappy}, with at least
- * {@code acorn.triage.anger-threshold}) or a repeat complaint (yes with at least
- * {@code acorn.triage.repeat-threshold}).
+ * {@code acorn.triage.anger-threshold}) or an upset repeat complaint (yes with at least
+ * {@code acorn.triage.repeat-threshold}, and {@code unhappy} is the most likely level, at any
+ * probability). On the real model the repeat question alone said yes at 95% to "Can I pre-order
+ * the next Tiny Engineers book?" right after scene 1; those lines read as happy, scene 4 as
+ * unhappy.
  */
 @Component
 public class DecisionTriage implements Triage {
@@ -36,9 +39,19 @@ public class DecisionTriage implements Triage {
 
     public static final List<String> LEVELS = List.of("unhappy", "neutral", "happy");
 
+    /**
+     * What each satisfaction level means. With bare labels the decision model read "Where is my
+     * order? It's been a week." as unhappy (0.87), so the opening scene escalated.
+     */
+    public static final Map<String, String> LEVEL_DESCRIPTIONS = Map.of(
+            "unhappy", "angry, upset or fed up: complains strongly, uses capitals or exclamation marks, "
+                    + "or says they're losing patience",
+            "neutral", "calm or mildly impatient: asks a question or for an update, even about a late or "
+                    + "wrong order",
+            "happy", "pleased, relieved or thankful");
+
     public static final Map<String, DecisionQuestion> QUESTIONS = Map.of(
-            SATISFACTION, ScoreQuestion.of("How satisfied is the customer in their latest message?",
-                    LEVELS.toArray(String[]::new)),
+            SATISFACTION, satisfactionQuestion(),
             REPEATED, YesNoQuestion.of("Does the customer say this problem happened before or that they already "
                     + "contacted us about it?"),
             TOPIC, ChoiceQuestion.of("What is the customer's latest message about?", "delivery", "damaged", "return",
@@ -76,10 +89,11 @@ public class DecisionTriage implements Triage {
             satisfaction = LEVELS.get(score.getNearestLevel());
             unhappy = score.getProbabilities().isEmpty() ? null : score.getProbabilities().get(0);
         }
-        boolean angry = "unhappy".equals(satisfaction) && unhappy != null && unhappy >= thresholds.angerThreshold();
+        boolean upset = "unhappy".equals(satisfaction);
+        boolean angry = upset && unhappy != null && unhappy >= thresholds.angerThreshold();
 
         Double repeated = answered(response, REPEATED) ? response.getYesNo(REPEATED).getProbability() : null;
-        boolean repeat = repeated != null && repeated >= thresholds.repeatThreshold();
+        boolean repeat = upset && repeated != null && repeated >= thresholds.repeatThreshold();
 
         String topic = null;
         Double topicProbability = null;
@@ -90,6 +104,13 @@ public class DecisionTriage implements Triage {
         }
         return new TriageResult(satisfaction, unhappy, repeated, topic, topicProbability, angry || repeat,
                 reason(angry, repeat));
+    }
+
+    private static ScoreQuestion satisfactionQuestion() {
+        ScoreQuestion.Builder question = ScoreQuestion.builder()
+            .text("How does the customer feel in their latest message?");
+        LEVELS.forEach(level -> question.level(level, LEVEL_DESCRIPTIONS.get(level)));
+        return question.build();
     }
 
     private static boolean answered(DecisionResponse response, String question) {

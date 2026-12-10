@@ -24,6 +24,8 @@ import org.springframework.ai.decision.DecisionResponse;
 import org.springframework.ai.decision.answer.ScoreAnswer;
 import org.springframework.ai.decision.input.ConversationInput;
 import org.springframework.ai.decision.input.DecisionInput;
+import org.springframework.ai.decision.question.ScoreLevel;
+import org.springframework.ai.decision.question.ScoreQuestion;
 
 import com.agent.acornatlas.support.AcornProperties;
 
@@ -82,9 +84,10 @@ class DecisionTriageTest {
         assertThat(result.escalate()).isFalse();
     }
 
+    /** Upset but under the anger threshold: the repeat is what escalates. */
     @Test
-    void aRepeatComplaintAtTheThresholdEscalates() {
-        TriageResult result = assess(response(satisfaction(0.1, 0.8, 0.1), repeated(0.7), topic("delivery")));
+    void anUpsetRepeatComplaintAtTheThresholdEscalates() {
+        TriageResult result = assess(response(satisfaction(0.45, 0.35, 0.2), repeated(0.7), topic("delivery")));
 
         assertThat(result.escalate()).isTrue();
         assertThat(result.reason()).isEqualTo("a repeat complaint");
@@ -93,8 +96,28 @@ class DecisionTriageTest {
 
     @Test
     void aRepeatJustBelowTheThresholdDoesNot() {
-        assertThat(assess(response(satisfaction(0.1, 0.8, 0.1), repeated(0.69), topic("delivery"))).escalate())
+        assertThat(assess(response(satisfaction(0.45, 0.35, 0.2), repeated(0.69), topic("delivery"))).escalate())
             .isFalse();
+    }
+
+    /**
+     * The real model's filler 2 ("Can I pre-order the next Tiny Engineers book?"): repeat 95%,
+     * but the customer reads as happy.
+     */
+    @Test
+    void aRepeatFromACalmCustomerDoesNotEscalate() {
+        TriageResult happy = assess(response(satisfaction(0.40, 0.05, 0.55), repeated(0.95), topic("return")));
+        TriageResult neutral = assess(response(satisfaction(0.1, 0.8, 0.1), repeated(0.95), topic("delivery")));
+
+        assertThat(happy.escalate()).isFalse();
+        assertThat(happy.repeatedProbability()).as("still shown to staff").isEqualTo(0.95);
+        assertThat(neutral.escalate()).isFalse();
+        assertThat(neutral.reason()).isEqualTo("no escalation");
+    }
+
+    @Test
+    void aRepeatWithoutASatisfactionAnswerDoesNotEscalate() {
+        assertThat(assess(response(refused(), repeated(0.95), topic("delivery"))).escalate()).isFalse();
     }
 
     @Test
@@ -156,6 +179,20 @@ class DecisionTriageTest {
         assertThat(input.getValue()).isInstanceOfSatisfying(ConversationInput.class,
                 conversation -> assertThat(conversation.getMessages()).isEqualTo(RECENT));
         assertThat(DecisionTriage.QUESTIONS).containsOnlyKeys("satisfaction", "repeated", "topic");
+    }
+
+    @Test
+    void everySatisfactionLevelSaysWhatItMeans() {
+        assertThat(DecisionTriage.QUESTIONS.get("satisfaction")).isInstanceOfSatisfying(ScoreQuestion.class,
+                question -> {
+                    assertThat(question.getLevels()).extracting(ScoreLevel::getLabel)
+                        .as("unhappy first: its probability is the anger signal")
+                        .containsExactly("unhappy", "neutral", "happy");
+                    assertThat(question.getLevels()).allSatisfy(
+                            level -> assertThat(level.getDescription()).isNotBlank());
+                    assertThat(question.getLevels().get(1).getDescription())
+                        .as("asking for an update is not anger").contains("update");
+                });
     }
 
     private TriageResult assess(DecisionResponse response) {

@@ -132,8 +132,8 @@ class EscalationFlowTest {
     }
 
     @Test
-    void aRepeatComplaintAloneEscalates() {
-        triageAnswers(TriageScript.response(TriageScript.satisfaction(0.1, 0.8, 0.1), TriageScript.repeated(0.9),
+    void anUpsetRepeatComplaintBelowTheAngerThresholdEscalates() {
+        triageAnswers(TriageScript.response(TriageScript.satisfaction(0.45, 0.35, 0.2), TriageScript.repeated(0.9),
                 TriageScript.topic("delivery")));
         chatModel.replyWhen(SUMMARY_PROMPT, SUMMARY).reply(says("I've passed this to Sam."));
 
