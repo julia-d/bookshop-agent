@@ -11,6 +11,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -65,7 +66,20 @@ class EscalationSteps {
         this.transcript = transcript;
         this.sessions = sessions;
         this.customers = customers;
-        this.summaryClient = builder.clone().defaultSystem(summaryPrompt).build();
+        this.summaryClient = summaryClient(builder, summaryPrompt);
+    }
+
+    /**
+     * The summary's own client: no tools, and thinking off. The summary needs no reasoning, and
+     * with thinking on, qwen3:1.7b can think for many minutes and hold up the escalating turn
+     * (with it off: a clean answer in about 5 s). ChatClient merges these options onto the
+     * model's configured ones, so only the think flag changes.
+     */
+    static ChatClient summaryClient(ChatClient.Builder builder, Resource summaryPrompt) {
+        return builder.clone()
+            .defaultSystem(summaryPrompt)
+            .defaultOptions(OllamaChatOptions.builder().disableThinking())
+            .build();
     }
 
     /**
