@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acorn &amp; Atlas · Help desk</title>
+  <link rel="stylesheet" href="css/acorn.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Acorn &amp; Atlas</h1>
+    <small>Help desk · chat with Hazel</small>
+  </div>
+  <label>Customer
+    <select id="customer"></select>
+  </label>
+</header>
+
+<main class="chat-layout">
+  <section class="chat" aria-label="Chat">
+    <div id="transcript" class="transcript" aria-live="polite"></div>
+    <div id="banner" class="banner" hidden>Waiting for Sam…</div>
+    <div id="notice" class="notice" hidden></div>
+    <form id="composer" class="composer">
+      <textarea id="text" placeholder="Write to Hazel…" maxlength="2000" required></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+  <details id="behind" class="behind" open>
+    <summary>Behind the scenes</summary>
+    <section>
+      <h3>Session</h3>
+      <div id="session-info" class="muted"></div>
+    </section>
+    <section>
+      <h3>Hazel's turns</h3>
+      <div id="turns" class="muted">No turns yet.</div>
+    </section>
+    <section>
+      <h3>System notes</h3>
+      <div id="system-notes" class="muted">None.</div>
+    </section>
+  </details>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/chat.js"></script>
+</body>
+</html>
