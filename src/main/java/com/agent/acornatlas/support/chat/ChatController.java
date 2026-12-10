@@ -3,6 +3,7 @@ package com.agent.acornatlas.support.chat;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.agent.acornatlas.support.agent.ChatTurn;
 import com.agent.acornatlas.support.agent.SupportDesk;
 import com.agent.acornatlas.support.agent.ToolCallRecord;
+import com.agent.acornatlas.support.escalation.TriageResult;
 import com.agent.acornatlas.support.session.SessionMemoryInspector;
 import com.agent.acornatlas.support.session.SessionMemoryStats;
 import com.agent.acornatlas.support.shop.CustomerRepository;
@@ -55,9 +57,8 @@ class ChatController {
     @GetMapping("/{sessionId}")
     ChatState get(@PathVariable String sessionId) {
         checkSessionId(sessionId);
-        // escalated gets a real value in Phase 4.
-        return new ChatState(transcript.list(sessionId), supportDesk.isAwaitingApproval(sessionId), false,
-                memory.stats(sessionId));
+        return new ChatState(transcript.list(sessionId), supportDesk.isAwaitingApproval(sessionId),
+                supportDesk.isEscalated(sessionId), memory.stats(sessionId));
     }
 
     @PostMapping("/{sessionId}")
@@ -70,9 +71,8 @@ class ChatController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown customer");
         }
         ChatTurn turn = supportDesk.handle(sessionId, request.customerId(), request.text());
-        // escalated and triage get real values in Phase 4 (SPEC 6.8).
-        return new ChatResponse(turn.awaitingApproval(), false, List.of(new ChatMessage("HAZEL", turn.reply())), null,
-                turn.toolCalls());
+        return new ChatResponse(turn.awaitingApproval(), turn.escalated(),
+                List.of(new ChatMessage("HAZEL", turn.reply())), turn.triage(), turn.toolCalls());
     }
 
     private static void checkSessionId(String sessionId) {
@@ -91,8 +91,8 @@ class ChatController {
     record ChatMessage(String author, String text) {
     }
 
-    record ChatResponse(boolean awaitingApproval, boolean escalated, List<ChatMessage> messages, Object triage,
-            List<ToolCallRecord> toolCalls) {
+    record ChatResponse(boolean awaitingApproval, boolean escalated, List<ChatMessage> messages,
+            @Nullable TriageResult triage, List<ToolCallRecord> toolCalls) {
     }
 
 }

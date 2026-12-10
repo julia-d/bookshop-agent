@@ -1,5 +1,6 @@
 package com.agent.acornatlas.support.agent;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +19,8 @@ import org.springframework.stereotype.Service;
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.ApprovalRequest;
 import com.agent.acornatlas.support.approval.StaffDecision;
+import com.agent.acornatlas.support.escalation.EscalationRepository;
+import com.agent.acornatlas.support.escalation.TriageResult;
 import com.agent.acornatlas.support.session.ChatSessionRepository;
 import com.agent.acornatlas.support.transcript.Author;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
@@ -51,18 +54,24 @@ public class SupportDesk {
 
     private final ApprovalRepository approvals;
 
+    private final TriageRecorder triageResults;
+
+    private final EscalationRepository escalations;
+
     /** Chats whose run is resuming after Sam's decision. */
     private final Set<String> resuming = ConcurrentHashMap.newKeySet();
 
     public SupportDesk(GraphAgent<String, String> supportAgent, ChatSessionRepository sessions,
             ToolCallRecorder toolCalls, TranscriptRepository transcript, SessionRunGuard guard,
-            ApprovalRepository approvals) {
+            ApprovalRepository approvals, TriageRecorder triageResults, EscalationRepository escalations) {
         this.supportAgent = supportAgent;
         this.sessions = sessions;
         this.toolCalls = toolCalls;
         this.transcript = transcript;
         this.guard = guard;
         this.approvals = approvals;
+        this.triageResults = triageResults;
+        this.escalations = escalations;
     }
 
     /**
@@ -107,8 +116,9 @@ public class SupportDesk {
             reply = failed(sessionId, runId, ex);
         }
         List<ToolCallRecord> calls = toolCalls.drain(runId.runId());
-        transcript.append(sessionId, Author.HAZEL, reply, Map.of("toolCalls", calls));
-        return new ChatTurn(reply, calls, false);
+        TriageResult triage = triageResults.drain(runId.runId());
+        transcript.append(sessionId, Author.HAZEL, reply, metadata(calls, triage, null));
+        return new ChatTurn(reply, calls, false, triage, isEscalated(sessionId));
     }
 
     /** The run created an approval request and waits for Sam: show the fixed line. */
@@ -121,8 +131,28 @@ public class SupportDesk {
                     + ", but run " + ex.getRunId().runId() + " paused on it");
         }
         List<ToolCallRecord> calls = toolCalls.drain(runId.runId());
-        transcript.append(sessionId, Author.HAZEL, WAITING_REPLY, Map.of("toolCalls", calls, "approvalId", approvalId));
-        return new ChatTurn(WAITING_REPLY, calls, true);
+        TriageResult triage = triageResults.drain(runId.runId());
+        transcript.append(sessionId, Author.HAZEL, WAITING_REPLY, metadata(calls, triage, approvalId));
+        return new ChatTurn(WAITING_REPLY, calls, true, triage, isEscalated(sessionId));
+    }
+
+    /** Whether the chat has an escalation ticket. Independent of {@link #isAwaitingApproval}. */
+    public boolean isEscalated(String sessionId) {
+        return escalations.findBySession(sessionId).isPresent();
+    }
+
+    /** What the behind-the-scenes panel needs on a HAZEL row. */
+    private static Map<String, Object> metadata(List<ToolCallRecord> calls, @Nullable TriageResult triage,
+            @Nullable Long approvalId) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("toolCalls", calls);
+        if (triage != null) {
+            metadata.put("triage", triage);
+        }
+        if (approvalId != null) {
+            metadata.put("approvalId", approvalId);
+        }
+        return metadata;
     }
 
     /**

@@ -31,6 +31,7 @@ import com.agent.acornatlas.support.approval.ActionValidator;
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.StaffDecision;
 import com.agent.acornatlas.support.approval.Validation;
+import com.agent.acornatlas.support.escalation.EscalationRepository;
 import com.agent.acornatlas.support.session.ChatSessionRepository;
 
 /**
@@ -47,11 +48,11 @@ class HazelConfiguration {
      */
     @Bean
     ChatClient hazelChatClient(ChatClient.Builder builder, HazelTools tools,
-            @Value("classpath:prompts/hazel-system.txt") Resource systemPrompt) {
+            @Value("classpath:prompts/hazel-system.txt") Resource systemPrompt, EscalationRepository escalations) {
         return builder.clone()
             .defaultSystem(systemPrompt)
             .defaultTools(tools)
-            .defaultAdvisors(new ToolLimitGuardAdvisor())
+            .defaultAdvisors(new ToolLimitGuardAdvisor(), new EscalationNoteAdvisor(escalations))
             .build();
     }
 
@@ -65,8 +66,12 @@ class HazelConfiguration {
      * Hazel writing a follow-up from a shop system note: same voice, no tools, plain text. Not a
      * bean, so it can't be injected where {@link #hazel} is meant.
      */
-    private static ChatClientAgent<String, String> hazelFollowUp(ChatClient.Builder builder, Resource systemPrompt) {
-        return ChatClientAgent.builder(builder.clone().defaultSystem(systemPrompt).build()).build();
+    private static ChatClientAgent<String, String> hazelFollowUp(ChatClient.Builder builder, Resource systemPrompt,
+            EscalationRepository escalations) {
+        return ChatClientAgent.builder(builder.clone()
+            .defaultSystem(systemPrompt)
+            .defaultAdvisors(new EscalationNoteAdvisor(escalations))
+            .build()).build();
     }
 
     /** Durable checkpoints: a run paused for Sam survives a restart (scene R). */
@@ -79,10 +84,16 @@ class HazelConfiguration {
      * The top-level agent: one run per customer message, one session per chat (SPEC 6.1).
      *
      * <pre>
-     * start → hazel ─[no action]──────────────────────────────────────────→ end
-     *           └─[action]→ validate ─[rejected]→ explain ────────────┐
-     *                          └─[valid]→ requestApproval → awaitSam → execute → followUp ─┴→ remember → end
+     * start → triage ─[no new escalation]─────────→ hazel
+     *            └─[new escalation]→ escalate ────↗
+     *
+     * hazel ─[no action]──────────────────────────────────────────────────→ end
+     *   └─[action]→ validate ─[rejected]→ explain ────────────────────────┐
+     *                  └─[valid]→ requestApproval → awaitSam → execute → followUp ─┴→ remember → end
      * </pre>
+     *
+     * Triage (decision model) runs on every message; the first escalation opens the session's
+     * ticket and writes its summary before Hazel answers (SPEC 4.3, 6.1).
      *
      * Hazel runs DELEGATED: she starts from the session's conversation, and only the customer
      * message and her reply go back to it. The follow-up runs FORKED: Hazel sees the whole chat,
@@ -94,9 +105,20 @@ class HazelConfiguration {
     GraphAgent<String, String> supportAgent(ChatClientAgent<String, HazelReply> hazel, ChatClient.Builder builder,
             @Value("classpath:prompts/hazel-system.txt") Resource systemPrompt, ToolCallRecorder toolCallRecorder,
             SessionFeature sessionFeature, CheckpointStore checkpointStore, ActionValidator validator,
-            ApprovalRepository approvals, ActionExecutor executor, ChatSessionRepository sessions) {
-        ChatClientAgent<String, String> followUpAgent = hazelFollowUp(builder, systemPrompt);
+            ApprovalRepository approvals, ActionExecutor executor, ChatSessionRepository sessions,
+            EscalationSteps escalationSteps, EscalationRepository escalations) {
+        ChatClientAgent<String, String> followUpAgent = hazelFollowUp(builder, systemPrompt, escalations);
 
+        Node<String, TriageStep> triage = AgentNodes.builder("triage")
+            .inputType(String.class)
+            .outputType(TriageStep.class)
+            .action(escalationSteps::triage)
+            .build();
+        Node<TriageStep, String> escalate = AgentNodes.builder("escalate")
+            .inputType(TriageStep.class)
+            .outputType(String.class)
+            .action(escalationSteps::escalate)
+            .build();
         Node<String, HazelReply> hazelNode = AgentNodes.subAgent("hazel", hazel);
         Node<HazelReply, Validation> validate = AgentNodes.builder("validate")
             .inputType(HazelReply.class)
@@ -125,7 +147,10 @@ class HazelConfiguration {
         Graph<String, String> graph = Graph.builder()
             .inputType(String.class)
             .outputType(String.class)
-            .build(g -> g.edge(g.start, hazelNode)
+            .build(g -> g.edge(g.start, triage)
+                .conditionalEdge(triage, escalate, TriageStep::newEscalation)
+                .edge(triage, hazelNode, step -> !step.newEscalation(), TriageStep::text)
+                .edge(escalate, hazelNode)
                 .edge(hazelNode, g.end, reply -> !proposes(reply), HazelReply::reply)
                 .conditionalEdge(hazelNode, validate, HazelConfiguration::proposes)
                 .edge(validate, explain, validation -> !validation.passed(),

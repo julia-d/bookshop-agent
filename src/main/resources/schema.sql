@@ -97,3 +97,17 @@ CREATE TABLE IF NOT EXISTS chat_session (
     customer_id VARCHAR(32) NOT NULL REFERENCES customer (id),
     created_at  TIMESTAMP   NOT NULL
 );
+
+-- At most one escalation per session (SPEC 4.3), even if the step that creates it runs again.
+CREATE UNIQUE INDEX IF NOT EXISTS escalation_session_idx ON escalation (session_id);
+
+-- The thread of an open ticket: later customer messages and Sam's replies.
+CREATE TABLE IF NOT EXISTS escalation_message (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    escalation_id BIGINT      NOT NULL REFERENCES escalation (id),
+    author        VARCHAR(16) NOT NULL CHECK (author IN ('CUSTOMER', 'STAFF')),
+    text          CLOB        NOT NULL,
+    created_at    TIMESTAMP   NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS escalation_message_idx ON escalation_message (escalation_id, id);
