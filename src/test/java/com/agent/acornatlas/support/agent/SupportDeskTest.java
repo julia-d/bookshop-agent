@@ -45,6 +45,47 @@ class SupportDeskTest {
     @Autowired
     TranscriptRepository transcript;
 
+    @Autowired
+    org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor toolErrors;
+
+    @Autowired
+    org.springframework.ai.chat.client.ChatClient.Builder chatClientBuilder;
+
+    @Test
+    void toolErrorsForTheModelReplaceSpringAisDefault() {
+        assertThat(toolErrors).as("the autoconfigured processor backs off")
+            .isInstanceOf(ToolErrorsForTheModel.class);
+    }
+
+    /** Through the autoconfigured ChatClient tool loop, as Hazel's client is built. */
+    @Test
+    void anUnexpectedToolErrorReachesTheModelAsTheFixedLine() {
+        chatModel.replyWithToolCall("lookUpStock", "{}").reply("Sorry, I can't check that right now.");
+
+        String reply = chatClientBuilder.clone()
+            .defaultTools(new FailingTool())
+            .build()
+            .prompt()
+            .user("Is Tiny Engineers in stock?")
+            .call()
+            .content();
+
+        assertThat(reply).isEqualTo("Sorry, I can't check that right now.");
+        assertThat(lastToolResponses()).singleElement()
+            .asString()
+            .contains(ToolErrorsForTheModel.UNEXPECTED)
+            .doesNotContain("jdbc", "STOCK");
+    }
+
+    static class FailingTool {
+
+        @org.springframework.ai.tool.annotation.Tool(description = "Look up stock")
+        public String lookUpStock() {
+            throw new IllegalStateException("jdbc:h2:file:./data/acorn: Table \"STOCK\" not found");
+        }
+
+    }
+
     @Test
     void sceneOneLooksUpTheOrderAndItsShipment() {
         int promptsBefore = chatModel.getPrompts().size();

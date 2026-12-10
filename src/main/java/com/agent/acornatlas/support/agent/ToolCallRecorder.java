@@ -39,17 +39,10 @@ public class ToolCallRecorder implements ToolCallInterceptor {
 
     /**
      * What the panel shows for a failed call: a {@link ToolRefusal} message (written for the
-     * model, no internals), anything else as a fixed line. Tool callbacks wrap the exception, so
-     * the cause chain is searched.
+     * model, no internals), anything else as a fixed line.
      */
     static String failure(Throwable ex) {
-        Throwable cause = ex;
-        for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
-            if (cause instanceof ToolRefusal refusal) {
-                return "failed: " + refusal.getMessage();
-            }
-        }
-        return UNEXPECTED_FAILURE;
+        return ToolRefusal.in(ex).map(refusal -> "failed: " + refusal.getMessage()).orElse(UNEXPECTED_FAILURE);
     }
 
     /**
