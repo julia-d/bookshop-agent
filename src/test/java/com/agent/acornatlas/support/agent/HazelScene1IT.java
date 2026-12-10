@@ -2,6 +2,10 @@ package com.agent.acornatlas.support.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
@@ -11,9 +15,13 @@ import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.restclient.RestClientCustomizer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.client.ClientHttpResponse;
 
 /**
  * Demo scene 1 against the real model ({@code ./mvnw -q verify -Pollama}). Loose checks
@@ -39,6 +47,68 @@ class HazelScene1IT {
                 .responseToString(HazelScene1IT::describe)
                 .order(0)
                 .build());
+        }
+
+        /**
+         * Diagnostic: the raw HTTP exchange with Ollama's {@code /api/chat}. The Ollama client
+         * is built from Boot's {@code RestClient.Builder}, so customizers apply. Shows what
+         * Ollama really returned when the parsed response has tokens but no text.
+         */
+        @Bean
+        RestClientCustomizer rawOllamaLogger() {
+            return builder -> builder.requestInterceptor((request, body, execution) -> {
+                if (!request.getURI().getPath().endsWith("/api/chat")) {
+                    return execution.execute(request, body);
+                }
+                String sent = new String(body, StandardCharsets.UTF_8);
+                System.out.println("[raw] request " + body.length + " bytes, options: "
+                        + between(sent, "\"options\":", "}") + ", think: " + between(sent, "\"think\":", ",")
+                        + ", format: " + between(sent, "\"format\":", ",\""));
+                ClientHttpResponse response = execution.execute(request, body);
+                byte[] received = response.getBody().readAllBytes();
+                System.out.println("[raw] response " + response.getStatusCode() + ": "
+                        + new String(received, StandardCharsets.UTF_8));
+                return new BufferedResponse(response, received);
+            });
+        }
+
+        private static String between(String text, String start, String end) {
+            int from = text.indexOf(start);
+            if (from < 0) {
+                return "(none)";
+            }
+            int to = text.indexOf(end, from + start.length());
+            return text.substring(from + start.length(), to < 0 ? text.length() : Math.min(to + 1, text.length()));
+        }
+
+    }
+
+    /** The response again, with the body already read for the log. */
+    record BufferedResponse(ClientHttpResponse delegate, byte[] body) implements ClientHttpResponse {
+
+        @Override
+        public HttpStatusCode getStatusCode() throws IOException {
+            return delegate.getStatusCode();
+        }
+
+        @Override
+        public String getStatusText() throws IOException {
+            return delegate.getStatusText();
+        }
+
+        @Override
+        public HttpHeaders getHeaders() {
+            return delegate.getHeaders();
+        }
+
+        @Override
+        public InputStream getBody() {
+            return new ByteArrayInputStream(body);
+        }
+
+        @Override
+        public void close() {
+            delegate.close();
         }
 
     }

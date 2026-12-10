@@ -86,6 +86,17 @@ class HazelToolsTest {
     }
 
     @Test
+    void trackShipmentWithoutAnOrderIdSaysWhatIsMissing() {
+        for (String missing : new String[] { null, "", "  ", "#" }) {
+            assertThatIllegalArgumentException()
+                .isThrownBy(() -> tools.trackShipment(missing, toolContext("tools-maya")))
+                .withMessage(HazelTools.MISSING_ORDER_ID);
+        }
+        assertThat(HazelTools.MISSING_ORDER_ID).as("no real order id in the message")
+            .doesNotContainPattern("AA-\\d*[1-9]\\d*");
+    }
+
+    @Test
     void anOrderNotShippedYetHasNoCarrier() {
         Tracking tracking = tools.trackShipment("AA-1044", toolContext("tools-daniel"));
 

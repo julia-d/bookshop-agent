@@ -26,6 +26,10 @@ import com.agent.acornatlas.support.shop.Tracking;
 @Component
 public class HazelTools {
 
+    /** No order data in it: the format only, never a real order id. */
+    static final String MISSING_ORDER_ID = "The orderId argument is missing. Call trackShipment again with only "
+            + "orderId, set to an order id from findOrders (format AA-0000).";
+
     private final OrderRepository orders;
 
     private final Faq faq;
@@ -51,6 +55,10 @@ public class HazelTools {
     public Tracking trackShipment(@ToolParam(description = "The order id, like AA-1042") String orderId,
             ToolContext toolContext) {
         String id = normalize(orderId);
+        if (id.isEmpty()) {
+            // Small models fill in other fields and leave the id out; "no order found" sent them looping
+            throw new IllegalArgumentException(MISSING_ORDER_ID);
+        }
         return orders.findTracking(id, customerId(toolContext))
             .orElseThrow(() -> new IllegalArgumentException(
                     "No order " + id + " found for this customer. Call findOrders to see their orders."));
