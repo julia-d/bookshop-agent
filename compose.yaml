@@ -8,8 +8,6 @@
 # it is the Ollama installed on the host. So don't run both at once: the port would clash.
 # OLLAMA_BASE_URL overrides the address, ACORN_CHAT_MODEL the chat model. The first start
 # pulls about 2 GB of models (qwen3:1.7b and d1-omni:600m).
-#
-# The app's Dockerfile arrives in Phase 6.
 
 services:
   app:
@@ -25,9 +23,12 @@ services:
     volumes:
       # H2 database and checkpoints (./data/checkpoints): pending approvals survive restarts.
       - acorn-data:/app/data
+    # qwen3:1.7b alone takes about 2.4 GB in Ollama; Docker Desktop often has under 4 GB.
+    mem_limit: 768m
     depends_on:
       ollama:
-        condition: service_started
+        # Wait until Ollama answers: the app pulls missing models on start
+        condition: service_healthy
         required: false
 
   ollama:
@@ -39,6 +40,11 @@ services:
       - "11434:11434"
     volumes:
       - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 volumes:
   acorn-data:

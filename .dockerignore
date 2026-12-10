@@ -1,0 +1,11 @@
+target/
+data/
+docs/
+images/
+scripts/
+.git/
+.idea/
+*.iml
+HELP.md
+CLAUDE.md
+CLAUDE.local.md

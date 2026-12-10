@@ -38,3 +38,6 @@ data/
 
 ### Local Claude notes ###
 CLAUDE.local.md
+
+### Output of scripts/play-demo.sh ###
+demo-run-*/
