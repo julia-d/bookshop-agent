@@ -27,7 +27,7 @@ import com.agent.acornatlas.support.transcript.TranscriptRepository;
  */
 @RestController
 @RequestMapping("/api/chat")
-class ChatController {
+class SupportChatController {
 
     /** Fits chat_session.session_id (VARCHAR(64)). */
     private static final String SESSION_ID = "[A-Za-z0-9_-]{1,64}";
@@ -38,7 +38,7 @@ class ChatController {
 
     private final SessionMemoryInspector memory;
 
-    ChatController(SupportDesk supportDesk, TranscriptRepository transcript, SessionMemoryInspector memory) {
+    SupportChatController(SupportDesk supportDesk, TranscriptRepository transcript, SessionMemoryInspector memory) {
         this.supportDesk = supportDesk;
         this.transcript = transcript;
         this.memory = memory;

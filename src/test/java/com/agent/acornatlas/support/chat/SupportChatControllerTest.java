@@ -21,7 +21,7 @@ import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 @OfflineSpringBootTest
 @AutoConfigureMockMvc
 @DirtiesContext
-class ChatControllerTest {
+class SupportChatControllerTest {
 
     @Autowired
     MockMvcTester mvc;
@@ -52,7 +52,12 @@ class ChatControllerTest {
             .uri("/api/chat/http-nobody")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"customerId\":\"nobody\",\"text\":\"Hi\"}"))
-            .hasStatus(400);
+            .hasStatus(400)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .bodyJson()
+            .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("validation-failed"))
+            .hasPathSatisfying("$.errors[0].field", field -> assertThat(field).isEqualTo("customerId"))
+            .hasPathSatisfying("$.errors[0].message", message -> assertThat(message).isEqualTo("unknown customer"));
     }
 
     @Test
@@ -77,7 +82,9 @@ class ChatControllerTest {
             .uri("/api/chat/http-owned")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"customerId\":\"priya\",\"text\":\"Hi\"}"))
-            .hasStatus(409);
+            .hasStatus(409)
+            .bodyJson()
+            .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("session-customer-mismatch"));
     }
 
     @Test
@@ -133,7 +140,9 @@ class ChatControllerTest {
             .uri("/api/chat/http-busy")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"customerId\":\"maya\",\"text\":\"Hello?\"}"))
-            .hasStatus(409);
+            .hasStatus(409)
+            .bodyJson()
+            .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("session-busy"));
 
         release.countDown();
         first.get(10, TimeUnit.SECONDS);
@@ -145,7 +154,9 @@ class ChatControllerTest {
             .uri("/api/chat/" + "s".repeat(65))
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"customerId\":\"maya\",\"text\":\"Hi\"}"))
-            .hasStatus(400);
+            .hasStatus(400)
+            .bodyJson()
+            .hasPathSatisfying("$.errors[0].field", field -> assertThat(field).isEqualTo("sessionId"));
     }
 
 }

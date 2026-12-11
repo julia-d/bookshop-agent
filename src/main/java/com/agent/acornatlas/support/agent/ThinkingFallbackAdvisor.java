@@ -2,9 +2,9 @@ package com.agent.acornatlas.support.agent;
 
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
@@ -34,11 +34,10 @@ import org.springframework.util.StringUtils;
  * model call), so it sees one model call at a time. If the retry is empty too, the response
  * goes on as it is and the run fails into the fixed "trouble" line (SPEC 6.6).
  */
+@Slf4j
 class ThinkingFallbackAdvisor implements CallAdvisor {
 
     static final int ORDER = ToolCallingAdvisor.DEFAULT_ORDER + 100;
-
-    private static final Logger log = LoggerFactory.getLogger(ThinkingFallbackAdvisor.class);
 
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {

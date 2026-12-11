@@ -91,7 +91,7 @@ flowchart TB
     end
 
     subgraph App["Spring Boot app"]
-        api["ChatController · StaffController · CustomerController"]
+        api["SupportChatController · StaffController · CustomerController"]
         desk["SupportDesk<br/>one run per message · resume on Sam's decision"]
 
         subgraph Graph["GraphAgent support-desk (HazelConfiguration)"]
@@ -156,6 +156,26 @@ flowchart TB
 | Sam's replies and the calm tone reach Hazel | A `CallAdvisor` that extends her system prompt | [EscalationNoteAdvisor](src/main/java/com/agent/acornatlas/support/agent/EscalationNoteAdvisor.java) |
 | Reasoning shown apart from the answer (optional) | Message parts, `ReasoningPart` | Not built. Ollama returns the reasoning separately, and the app doesn't show it. |
 
+## API errors
+
+Every API error is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem (`application/problem+json`),
+written by [ApiExceptionHandler](src/main/java/com/agent/acornatlas/support/web/ApiExceptionHandler.java). Besides
+`status`, `title` and `detail`, it has a `code` the UI can switch on:
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `validation-failed` | Invalid input. `errors` lists each `{field, message}` |
+| 404 | `not-found` | No such approval request or escalation ticket |
+| 409 | `session-busy` | Hazel is still answering a message in this chat (also for Sam's decision on it: try again shortly) |
+| 409 | `awaiting-approval` | The chat waits for Sam's decision |
+| 409 | `session-customer-mismatch` | The chat belongs to another customer |
+| 500 | `internal-error` | Anything unexpected. The details go to the log, not to the browser |
+
+Other errors from Spring itself carry a code made from the status, for example `bad-request` for malformed JSON
+or `method-not-allowed`.
+
+Model and tool failures are not HTTP errors: the customer gets Hazel's fixed "I'm having trouble…" line.
+
 ## Tests
 
 ```bash
@@ -184,5 +204,32 @@ flowchart TB
   - When a run still fails, the customer gets a fixed "I'm having trouble…" line and can try again.
   - A bigger model (`ACORN_CHAT_MODEL`) behaves better if your machine can run it.
 - **One message at a time.** The chat input is locked while Hazel answers and while a request waits for Sam.
-- **No authentication.** The customer picker and the staff page are open: this is a demo, not a shop.
-- **A single instance.** The app keeps its data in an H2 file database and checkpoints in local files.
+- **No real security: it is a demo, not a shop.**
+  - **No authentication.** Anyone who can reach the app can use both the chat API and the staff API
+    (`/api/staff/**`): approve or decline refunds, and reply to escalations with vouchers.
+  - **The client says who the customer is.** The first message binds a chat session to the `customerId` in the
+    request body. A caller can open a chat as any customer, and Hazel's tools then show that customer's
+    orders.
+  - **The session id is the only key to a chat.** The browser generates it (128 random bits, kept in
+    `localStorage`) and sends it in the URL. Anyone who has it can read the whole transcript with `GET /api/chat/{sessionId}`. It
+    can't be guessed, but URLs end up in browser history and in proxy and access logs.
+  - **No CSRF protection or rate limiting.** Every message costs a model call, so one client can keep the model
+    busy for everyone.
+  - **What production needs:**
+    - Spring Security with OAuth2/OIDC (for example JWT bearer tokens);
+    - the customer taken from the authenticated user, never from the request body;
+    - chat session ids created by the server and stored with their owner, and checked against the current
+      user on every request;
+    - a staff role for `/api/staff/**`;
+    - CSRF protection if cookies are used, plus rate limiting per user.
+- **A single instance.** Session ids in the URL keep the HTTP layer stateless, but the state behind it lives in
+  one process:
+
+  | State | Here | With more than one node |
+  |---|---|---|
+  | Domain data, session memory (JDBC) | H2 file database in `./data` | Each node has its own file: use a shared database such as Postgres |
+  | Paused runs waiting for Sam | `FileCheckpointStore` in `./data/checkpoints` | Sam's decision can reach a node without the checkpoint: use shared storage or a database-backed `CheckpointStore` |
+  | One run at a time per chat | `SessionRunGuard`, an in-memory set | Two nodes could run the same chat at once and lose a turn from Hazel's memory: lock in the database (an atomic "running" flag or a row lock), or route each session to one node (sticky routing) |
+
+  The in-memory guard is also lost on restart. That is harmless with one node: a run in progress dies with the
+  process, and a paused run resumes from its checkpoint under a fresh guard.

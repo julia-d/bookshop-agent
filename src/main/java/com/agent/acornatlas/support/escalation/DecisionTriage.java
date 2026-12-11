@@ -3,8 +3,8 @@ package com.agent.acornatlas.support.escalation;
 import java.util.List;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.decision.DecisionModel;
 import org.springframework.ai.decision.DecisionResponse;
@@ -28,6 +28,7 @@ import com.agent.acornatlas.support.AcornProperties;
  * the next Tiny Engineers book?" right after scene 1; those lines read as happy, scene 4 as
  * unhappy.
  */
+@Slf4j
 @Component
 public class DecisionTriage implements Triage {
 
@@ -56,8 +57,6 @@ public class DecisionTriage implements Triage {
                     + "contacted us about it?"),
             TOPIC, ChoiceQuestion.of("What is the customer's latest message about?", "delivery", "damaged", "return",
                     "order_change", "other"));
-
-    private static final Logger log = LoggerFactory.getLogger(DecisionTriage.class);
 
     private final DecisionModel decisionModel;
 

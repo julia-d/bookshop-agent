@@ -74,7 +74,9 @@ class StaffControllerTest {
         assertThat(mvc.post()
             .uri("/api/chat/staff-maya")
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"customerId\":\"maya\",\"text\":\"Any news?\"}")).hasStatus(409);
+            .content("{\"customerId\":\"maya\",\"text\":\"Any news?\"}")).hasStatus(409)
+            .bodyJson()
+            .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("awaiting-approval"));
 
         chatModel.reply("Good news: Sam approved your refund.");
         assertThat(decide(id, true)).hasStatusOk()
@@ -95,7 +97,10 @@ class StaffControllerTest {
             .uri("/api/staff/approvals/1")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"note\":\"hm\"}")).hasStatus(400);
-        assertThat(decide(999_999, true)).hasStatus(404);
+        assertThat(decide(999_999, true)).hasStatus(404)
+            .bodyJson()
+            .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("not-found"))
+            .hasPathSatisfying("$.detail", detail -> assertThat(detail).isEqualTo("no approval 999999"));
     }
 
     @Test
@@ -136,7 +141,9 @@ class StaffControllerTest {
     @Test
     void aReplyNeedsTextAValidVoucherAndAnExistingTicket() {
         assertThat(reply(1, "{\"text\":\" \"}")).hasStatus(400);
-        assertThat(reply(1, "{\"text\":\"Sorry\",\"voucherCode\":\"no spaces allowed\"}")).hasStatus(400);
+        assertThat(reply(1, "{\"text\":\"Sorry\",\"voucherCode\":\"no spaces allowed\"}")).hasStatus(400)
+            .bodyJson()
+            .hasPathSatisfying("$.errors[0].field", field -> assertThat(field).isEqualTo("voucherCode"));
         assertThat(reply(999_999, "{\"text\":\"Sorry\"}")).hasStatus(404);
     }
 

@@ -1,7 +1,7 @@
 package com.agent.acornatlas.support.agent;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.ai.tool.execution.DefaultToolExecutionExceptionProcessor;
 import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
@@ -23,13 +23,12 @@ import org.springframework.stereotype.Component;
  * tools through {@code ToolsContext}, which has its own static default processor; this app gives
  * them no tools.
  */
+@Slf4j
 @Component
 class ToolErrorsForTheModel implements ToolExecutionExceptionProcessor {
 
     static final String UNEXPECTED = "This tool failed unexpectedly. Don't call it again in this message; "
             + "tell the customer you can't look this up right now.";
-
-    private static final Logger log = LoggerFactory.getLogger(ToolErrorsForTheModel.class);
 
     private final ToolExecutionExceptionProcessor defaults = new DefaultToolExecutionExceptionProcessor(false);
 

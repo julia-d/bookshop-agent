@@ -9,9 +9,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.InteractionRequiredException;
 import org.springframework.ai.agent.RunIdentification;
@@ -37,18 +37,21 @@ import com.agent.acornatlas.support.transcript.TranscriptRepository;
  * Every entry point into a run of the support agent: a customer message ({@link #handle}) and
  * Sam's decision resuming a paused run ({@link #decide}). Writes the transcript.
  */
+@Slf4j
 @Service
 public class SupportDesk {
 
-    /** SPEC 6.6: what the customer sees when a model call fails. */
+    /**
+     * SPEC 6.6: what the customer sees when a model call fails.
+     */
     public static final String TROUBLE_REPLY =
             "I'm having trouble looking that up right now. Please try again in a moment.";
 
-    /** What the customer sees while the run waits for Sam (SPEC 5, scene 2). */
+    /**
+     * What the customer sees while the run waits for Sam (SPEC 5, scene 2).
+     */
     public static final String WAITING_REPLY =
             "Thank you. I've passed your request to Sam, our shop manager, who will review it shortly.";
-
-    private static final Logger log = LoggerFactory.getLogger(SupportDesk.class);
 
     private final Agent<String, String> supportAgent;
 
@@ -66,12 +69,14 @@ public class SupportDesk {
 
     private final EscalationRepository escalations;
 
-    /** Chats whose run is resuming after Sam's decision. */
+    /**
+     * Chats whose run is resuming after Sam's decision.
+     */
     private final Set<String> resuming = ConcurrentHashMap.newKeySet();
 
     public SupportDesk(GraphAgent<String, String> supportAgent, ChatSessionRepository sessions,
-            ToolCallRecorder toolCalls, TranscriptRepository transcript, SessionRunGuard guard,
-            ApprovalRepository approvals, TriageRecorder triageResults, EscalationRepository escalations) {
+                       ToolCallRecorder toolCalls, TranscriptRepository transcript, SessionRunGuard guard,
+                       ApprovalRepository approvals, TriageRecorder triageResults, EscalationRepository escalations) {
         this.supportAgent = supportAgent;
         this.sessions = sessions;
         this.toolCalls = toolCalls;
@@ -84,8 +89,8 @@ public class SupportDesk {
 
     /**
      * @throws SessionCustomerMismatchException if the session belongs to another customer
-     * @throws SessionBusyException if the session is still answering a previous message
-     * @throws AwaitingApprovalException if the session waits for Sam's decision
+     * @throws SessionBusyException             if the session is still answering a previous message
+     * @throws AwaitingApprovalException        if the session waits for Sam's decision
      */
     public ChatTurn handle(String sessionId, String customerId, String text) {
         if (!sessions.bind(sessionId, customerId).equals(customerId)) {
@@ -99,8 +104,7 @@ public class SupportDesk {
             }
             transcript.append(sessionId, Author.CUSTOMER, text, null);
             return run(sessionId, text);
-        }
-        finally {
+        } finally {
             // A paused run stays locked by its PENDING approval row, which survives a restart
             guard.release(sessionId);
         }
@@ -111,16 +115,13 @@ public class SupportDesk {
         String reply;
         try {
             reply = requireText(supportAgent.result(text, runId).output());
-        }
-        catch (InteractionRequiredException ex) {
+        } catch (InteractionRequiredException ex) {
             try {
                 return paused(sessionId, runId, ex);
-            }
-            catch (RuntimeException failure) {
+            } catch (RuntimeException failure) {
                 reply = failed(sessionId, runId, failure);
             }
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             reply = failed(sessionId, runId, ex);
         }
         List<ToolCallRecord> calls = toolCalls.drain(runId.runId());
@@ -129,7 +130,9 @@ public class SupportDesk {
         return new ChatTurn(reply, calls, false, triage, isEscalated(sessionId));
     }
 
-    /** The run created an approval request and waits for Sam: show the fixed line. */
+    /**
+     * The run created an approval request and waits for Sam: show the fixed line.
+     */
     private ChatTurn paused(String sessionId, RunIdentification runId, InteractionRequiredException ex) {
         long approvalId = ((ApprovalPending) ex.getPayload()).approvalId();
         // The request step stored the run id on the row, so Sam's decision resumes the right run
@@ -144,14 +147,18 @@ public class SupportDesk {
         return new ChatTurn(WAITING_REPLY, calls, true, triage, isEscalated(sessionId));
     }
 
-    /** Whether the chat has an escalation ticket. Independent of {@link #isAwaitingApproval}. */
+    /**
+     * Whether the chat has an escalation ticket. Independent of {@link #isAwaitingApproval}.
+     */
     public boolean isEscalated(String sessionId) {
         return escalations.findBySession(sessionId).isPresent();
     }
 
-    /** What the behind-the-scenes panel needs on a HAZEL row. */
+    /**
+     * What the behind-the-scenes panel needs on a HAZEL row.
+     */
     private static Map<String, Object> metadata(List<ToolCallRecord> calls, @Nullable TriageResult triage,
-            @Nullable Long approvalId) {
+                                                @Nullable Long approvalId) {
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("toolCalls", calls);
         if (triage != null) {
@@ -175,6 +182,7 @@ public class SupportDesk {
      * Sam's decision: resumes the paused run, which carries out an approved action and has Hazel
      * write the follow-up. Idempotent: only the call that moves the request out of PENDING
      * resumes the run; any other call returns the request as it is and changes nothing.
+     *
      * @return the request after the decision
      * @throws SessionBusyException if a run on the chat is in progress: try again shortly
      */
@@ -190,8 +198,7 @@ public class SupportDesk {
             if (approvals.decide(approvalId, approved, note)) {
                 resume(request, new StaffDecision(approvalId, approved, note));
             }
-        }
-        finally {
+        } finally {
             resuming.remove(request.sessionId());
             guard.release(request.sessionId());
         }
@@ -207,8 +214,7 @@ public class SupportDesk {
         String reply;
         try {
             reply = requireText(supportAgent.resumeResult(runId, decision).output());
-        }
-        catch (RuntimeException ex) {
+        } catch (RuntimeException ex) {
             reply = failed(sessionId, runId, ex);
         }
         transcript.append(sessionId, Author.HAZEL, reply,
@@ -222,12 +228,14 @@ public class SupportDesk {
                 Map.of("runId", runId.runId()));
         // A request the failed run created but never paused on would lock the chat for good
         approvals.findByRunId(runId.runId())
-            .filter(request -> request.status() == ApprovalRequest.Status.PENDING && !resuming.contains(sessionId))
-            .ifPresent(request -> approvals.decide(request.id(), false, "Closed by the system: Hazel's run failed."));
+                .filter(request -> request.status() == ApprovalRequest.Status.PENDING && !resuming.contains(sessionId))
+                .ifPresent(request -> approvals.decide(request.id(), false, "Closed by the system: Hazel's run failed."));
         return TROUBLE_REPLY;
     }
 
-    /** An empty answer is a failed run, not a blank chat bubble. */
+    /**
+     * An empty answer is a failed run, not a blank chat bubble.
+     */
     private static String requireText(@Nullable String output) {
         if (output == null || output.isBlank()) {
             throw new EmptyAnswerException();
@@ -263,7 +271,9 @@ public class SupportDesk {
         return "an unexpected error";
     }
 
-    /** The run finished without any text for the customer. */
+    /**
+     * The run finished without any text for the customer.
+     */
     static class EmptyAnswerException extends IllegalStateException {
 
         EmptyAnswerException() {

@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.ai.agent.ExecutionContext;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -33,6 +33,7 @@ import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
  * the session's escalation the first time triage asks for it. Neither sits around the
  * interrupt, so a resumed run never repeats them.
  */
+@Slf4j
 @Component
 class EscalationSteps {
 
@@ -40,8 +41,6 @@ class EscalationSteps {
     static final int RECENT_MESSAGES = 6;
 
     static final String SUMMARY_UNAVAILABLE = "(summary unavailable)";
-
-    private static final Logger log = LoggerFactory.getLogger(EscalationSteps.class);
 
     private final Triage triage;
 
