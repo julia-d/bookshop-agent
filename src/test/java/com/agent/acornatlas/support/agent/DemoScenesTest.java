@@ -120,7 +120,7 @@ class DemoScenesTest {
                 "DAMAGED"));
         JsonNode scene2 = postChat("My copy of Tiny Engineers arrived with a torn cover.");
         assertThat(scene2.get("awaitingApproval").asBoolean()).isTrue();
-        assertThat(scene2.get("messages").get(0).get("text").asString()).isEqualTo(SupportDesk.WAITING_REPLY);
+        assertThat(scene2.get("messages").get(0).get("text").asString()).isEqualTo(SupportDeskUtil.WAITING_REPLY);
         assertThat(getChat().get("awaitingApproval").asBoolean()).as("the page shows Waiting for Sam").isTrue();
         assertThat(postChatStatus("Any news?")).as("input locked").isEqualTo(409);
         JsonNode pending = pendingFor(getJson("/api/staff/approvals?status=PENDING"), SESSION);

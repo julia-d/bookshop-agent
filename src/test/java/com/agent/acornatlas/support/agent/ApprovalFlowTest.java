@@ -76,7 +76,7 @@ class ApprovalFlowTest {
         ChatTurn turn = askForRefund("flow-approve");
 
         assertThat(turn.awaitingApproval()).isTrue();
-        assertThat(turn.reply()).isEqualTo(SupportDesk.WAITING_REPLY);
+        assertThat(turn.reply()).isEqualTo(SupportDeskUtil.WAITING_REPLY);
         assertThat(turn.toolCalls()).extracting(ToolCallRecord::name).containsExactly("findOrders");
         ApprovalRequest pending = approvals.findPendingForSession("flow-approve").orElseThrow();
         assertThat(pending.action().describe())
@@ -255,7 +255,7 @@ class ApprovalFlowTest {
         // Known gap (NOTES.md): the refund is issued, but the customer only sees the trouble line
         assertThat(decided.status()).isEqualTo(ApprovalRequest.Status.APPROVED);
         assertThat(refunds.findByApproval(id)).hasSize(1);
-        assertThat(lastTranscript("flow-fail").text()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(lastTranscript("flow-fail").text()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY);
         assertThat(supportDesk.isAwaitingApproval("flow-fail")).isFalse();
     }
 

@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static com.agent.acornatlas.support.testing.HazelScript.says;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import java.net.ConnectException;
-import java.net.SocketTimeoutException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -18,11 +16,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
 
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 import com.agent.acornatlas.support.transcript.Author;
@@ -142,7 +136,7 @@ class SupportDeskTest {
 
         ChatTurn turn = supportDesk.handle("desk-maya-3", "maya", "Where is AA-1042? Check again and again.");
 
-        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(turn.reply()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY);
         assertThat(turn.toolCalls()).hasSize(5);
         assertThat(transcript.list("desk-maya-3")).filteredOn(entry -> entry.author() == Author.SYSTEM)
             .singleElement()
@@ -164,7 +158,7 @@ class SupportDeskTest {
 
         ChatTurn turn = supportDesk.handle("desk-maya-5", "maya", "Check everything, many times.");
 
-        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(turn.reply()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY);
         assertThat(turn.toolCalls()).hasSize(12);
     }
 
@@ -174,7 +168,7 @@ class SupportDeskTest {
 
         ChatTurn turn = supportDesk.handle("desk-maya-4", "maya", "Hello?");
 
-        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(turn.reply()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY);
         assertThat(turn.toolCalls()).isEmpty();
     }
 
@@ -202,7 +196,7 @@ class SupportDeskTest {
 
         ChatTurn turn = supportDesk.handle("desk-maya-empty-2", "maya", "Where is my order?");
 
-        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(turn.reply()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY);
         assertThat(chatModel.getPrompts()).as("tool call, empty answer, one retry only").hasSize(promptsBefore + 3);
     }
 
@@ -214,7 +208,7 @@ class SupportDeskTest {
 
         ChatTurn turn = supportDesk.handle("desk-maya-empty-3", "maya", "Where is my order?");
 
-        assertThat(turn.reply()).isEqualTo(SupportDesk.TROUBLE_REPLY);
+        assertThat(turn.reply()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY);
         assertThat(chatModel.getPrompts()).as("no retry").hasSize(promptsBefore + 1);
     }
 
@@ -259,7 +253,7 @@ class SupportDeskTest {
                     .endsWith("; details in the server log)")
                     .as("never the exception's own text")
                     .doesNotContain("model down", "IllegalStateException"),
-                hazel -> assertThat(hazel.text()).isEqualTo(SupportDesk.TROUBLE_REPLY));
+                hazel -> assertThat(hazel.text()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY));
     }
 
     @Test
@@ -288,36 +282,6 @@ class SupportDeskTest {
         // Free again once the first run is done
         chatModel.reply(says("Yes, I'm here."));
         assertThat(supportDesk.handle("desk-busy", "maya", "Are you there?").reply()).isEqualTo("Yes, I'm here.");
-    }
-
-    @Test
-    void theSystemEntryNamesTheKindOfFailureNeverTheExceptionText() {
-        assertThat(SupportDesk.describe(new IllegalStateException("jdbc:h2:file:./data/acorn SELECT * FROM refund")))
-            .isEqualTo("an unexpected error");
-        assertThat(SupportDesk.describe(new IllegalStateException()))
-            .isEqualTo("an unexpected error");
-        assertThat(SupportDesk.describe(new ToolLimitGuardAdvisor.ToolCallLimitReachedException("limit")))
-            .isEqualTo("Hazel reached the tool call limit");
-        assertThat(SupportDesk.describe(new SupportDesk.EmptyAnswerException()))
-            .isEqualTo("Hazel's answer was empty or couldn't be read");
-        assertThat(SupportDesk.describe(new RuntimeException(new tools.jackson.core.exc.StreamReadException(null, "Unexpected character"))))
-            .isEqualTo("Hazel's answer was empty or couldn't be read");
-        assertThat(SupportDesk.describe(new IllegalStateException("run failed",
-                new ResourceAccessException("I/O error on POST request for \"http://ollama:11434/api/chat\"",
-                        new SocketTimeoutException("Read timed out")))))
-            .as("found in the cause chain")
-            .isEqualTo("the model didn't answer in time or couldn't be reached");
-        assertThat(SupportDesk.describe(new RuntimeException(new ConnectException("Connection refused"))))
-            .isEqualTo("the model didn't answer in time or couldn't be reached");
-        assertThat(SupportDesk.describe(HttpServerErrorException.create(HttpStatus.INTERNAL_SERVER_ERROR,
-                "model 'qwen3:1.7b' not found", HttpHeaders.EMPTY, new byte[0], null)))
-            .isEqualTo("the model service returned an error");
-        assertThat(SupportDesk.describe(new RuntimeException(new org.springframework.ai.retry.NonTransientAiException(
-                "HTTP 404 - {\"error\":\"model not found\"}"))))
-            .as("how OllamaApi reports an HTTP error")
-            .isEqualTo("the model service returned an error");
-        assertThat(SupportDesk.describe(new org.springframework.ai.retry.TransientAiException("HTTP 503")))
-            .isEqualTo("the model service returned an error");
     }
 
     @Test

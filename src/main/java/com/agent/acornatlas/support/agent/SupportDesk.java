@@ -1,8 +1,11 @@
 package com.agent.acornatlas.support.agent;
 
-import java.net.ConnectException;
-import java.net.SocketTimeoutException;
-import java.util.LinkedHashMap;
+import static com.agent.acornatlas.support.agent.SupportDeskUtil.TROUBLE_REPLY;
+import static com.agent.acornatlas.support.agent.SupportDeskUtil.WAITING_REPLY;
+import static com.agent.acornatlas.support.agent.SupportDeskUtil.describe;
+import static com.agent.acornatlas.support.agent.SupportDeskUtil.metadata;
+import static com.agent.acornatlas.support.agent.SupportDeskUtil.requireText;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,13 +19,7 @@ import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.InteractionRequiredException;
 import org.springframework.ai.agent.RunIdentification;
 import org.springframework.ai.agent.graph.GraphAgent;
-import org.springframework.ai.retry.NonTransientAiException;
-import org.springframework.ai.retry.TransientAiException;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClientResponseException;
-
-import tools.jackson.core.JacksonException;
 
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.StaffDecision;
@@ -40,18 +37,6 @@ import com.agent.acornatlas.support.transcript.TranscriptRepository;
 @Slf4j
 @Service
 public class SupportDesk {
-
-    /**
-     * SPEC 6.6: what the customer sees when a model call fails.
-     */
-    public static final String TROUBLE_REPLY =
-            "I'm having trouble looking that up right now. Please try again in a moment.";
-
-    /**
-     * What the customer sees while the run waits for Sam (SPEC 5, scene 2).
-     */
-    public static final String WAITING_REPLY =
-            "Thank you. I've passed your request to Sam, our shop manager, who will review it shortly.";
 
     private final Agent<String, String> supportAgent;
 
@@ -155,22 +140,6 @@ public class SupportDesk {
     }
 
     /**
-     * What the behind-the-scenes panel needs on a HAZEL row.
-     */
-    private static Map<String, Object> metadata(List<ToolCallRecord> calls, @Nullable TriageResult triage,
-                                                @Nullable Long approvalId) {
-        Map<String, Object> metadata = new LinkedHashMap<>();
-        metadata.put("toolCalls", calls);
-        if (triage != null) {
-            metadata.put("triage", triage);
-        }
-        if (approvalId != null) {
-            metadata.put("approvalId", approvalId);
-        }
-        return metadata;
-    }
-
-    /**
      * Whether the chat waits for Sam: a PENDING request, or his decision still resuming the run
      * (the follow-up isn't written yet, so the chat stays locked).
      */
@@ -231,55 +200,6 @@ public class SupportDesk {
                 .filter(request -> request.status() == ApprovalRequest.Status.PENDING && !resuming.contains(sessionId))
                 .ifPresent(request -> approvals.decide(request.id(), false, "Closed by the system: Hazel's run failed."));
         return TROUBLE_REPLY;
-    }
-
-    /**
-     * An empty answer is a failed run, not a blank chat bubble.
-     */
-    private static String requireText(@Nullable String output) {
-        if (output == null || output.isBlank()) {
-            throw new EmptyAnswerException();
-        }
-        return output;
-    }
-
-    /**
-     * The reason for the SYSTEM row, which the customer page's Behind-the-scenes panel shows: a
-     * fixed text per kind of failure, never the exception's own message (it can hold internal
-     * URLs or SQL). The log has the full exception. Exceptions arrive wrapped by the agent run,
-     * so the cause chain is searched.
-     */
-    static String describe(Throwable ex) {
-        Throwable cause = ex;
-        for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
-            if (cause instanceof ToolLimitGuardAdvisor.ToolCallLimitReachedException) {
-                return "Hazel reached the tool call limit";
-            }
-            if (cause instanceof EmptyAnswerException || cause instanceof JacksonException) {
-                return "Hazel's answer was empty or couldn't be read";
-            }
-            // OllamaApi turns HTTP errors into these (RetryUtils.DEFAULT_RESPONSE_ERROR_HANDLER)
-            if (cause instanceof NonTransientAiException || cause instanceof TransientAiException
-                    || cause instanceof RestClientResponseException) {
-                return "the model service returned an error";
-            }
-            if (cause instanceof ResourceAccessException || cause instanceof SocketTimeoutException
-                    || cause instanceof ConnectException) {
-                return "the model didn't answer in time or couldn't be reached";
-            }
-        }
-        return "an unexpected error";
-    }
-
-    /**
-     * The run finished without any text for the customer.
-     */
-    static class EmptyAnswerException extends IllegalStateException {
-
-        EmptyAnswerException() {
-            super("Hazel's answer had no text");
-        }
-
     }
 
 }

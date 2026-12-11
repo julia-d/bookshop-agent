@@ -78,7 +78,7 @@ class ApprovalRestartTest {
             assertThat(model.getPrompts()).hasSize(1);
             List<TranscriptEntry> entries = second.getBean(TranscriptRepository.class).list("restart-maya");
             assertThat(entries).extracting(TranscriptEntry::text)
-                .containsExactly("My copy of Tiny Engineers arrived with a torn cover.", SupportDesk.WAITING_REPLY,
+                .containsExactly("My copy of Tiny Engineers arrived with a torn cover.", SupportDeskUtil.WAITING_REPLY,
                         "Sam approved request #" + approvalId + ".", "Good news: Sam approved your refund.");
             assertThat(second.getBean(SessionService.class).getActiveMessages("restart-maya"))
                 .extracting(Message::getText)

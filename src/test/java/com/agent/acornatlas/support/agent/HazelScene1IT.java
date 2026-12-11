@@ -143,7 +143,7 @@ class HazelScene1IT {
         turn.toolCalls().forEach(call -> System.out.println("[scene1]   " + call.name() + " " + call.arguments()));
         System.out.println("[scene1] reply: " + turn.reply());
 
-        assertThat(turn.reply()).isNotBlank().isNotEqualTo(SupportDesk.TROUBLE_REPLY).doesNotContain("</think>");
+        assertThat(turn.reply()).isNotBlank().isNotEqualTo(SupportDeskUtil.TROUBLE_REPLY).doesNotContain("</think>");
         assertThat(turn.toolCalls()).as("trackShipment called for AA-1042")
             .anySatisfy(call -> {
                 assertThat(call.name()).isEqualTo("trackShipment");
