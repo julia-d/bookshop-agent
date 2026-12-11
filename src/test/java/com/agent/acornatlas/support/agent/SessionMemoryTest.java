@@ -15,6 +15,8 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 
+import com.agent.acornatlas.support.agent.desk.ChatTurn;
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
 import com.agent.acornatlas.support.session.SessionMemoryInspector;
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 

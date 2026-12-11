@@ -20,9 +20,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import com.agent.acornatlas.support.agent.AwaitingApprovalException;
-import com.agent.acornatlas.support.agent.SessionBusyException;
-import com.agent.acornatlas.support.agent.SessionCustomerMismatchException;
+import com.agent.acornatlas.support.agent.exception.AwaitingApprovalException;
+import com.agent.acornatlas.support.agent.exception.SessionBusyException;
+import com.agent.acornatlas.support.agent.exception.SessionCustomerMismatchException;
 import com.agent.acornatlas.support.web.dto.FieldMessage;
 
 /**

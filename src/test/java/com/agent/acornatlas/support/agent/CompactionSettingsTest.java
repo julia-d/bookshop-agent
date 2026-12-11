@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
 import com.agent.acornatlas.support.session.SessionMemoryInspector;
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 

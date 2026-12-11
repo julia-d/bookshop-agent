@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.agent.acornatlas.support.agent.ToolCallRecord;
+import com.agent.acornatlas.support.agent.recording.ToolCallRecord;
 import com.agent.acornatlas.support.escalation.TriageResult;
 
 /**

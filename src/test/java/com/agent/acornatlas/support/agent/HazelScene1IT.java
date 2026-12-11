@@ -23,6 +23,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpResponse;
 
+import com.agent.acornatlas.support.agent.desk.ChatTurn;
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
+import com.agent.acornatlas.support.agent.desk.SupportDeskUtil;
+
 /**
  * Demo scene 1 against the real model ({@code ./mvnw -q verify -Pollama}). Loose checks
  * only: the right tool for the right order, and a clean reply. Never exact wording.

@@ -24,6 +24,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 import com.agent.acornatlas.support.Application;
+import com.agent.acornatlas.support.agent.desk.ChatTurn;
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
+import com.agent.acornatlas.support.agent.desk.SupportDeskUtil;
+import com.agent.acornatlas.support.agent.exception.AwaitingApprovalException;
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.RefundRepository;
 import com.agent.acornatlas.support.approval.entity.ApprovalRequest;

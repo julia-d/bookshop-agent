@@ -94,7 +94,7 @@ flowchart TB
         api["SupportChatController · StaffController · CustomerController"]
         desk["SupportDesk<br/>one run per message · resume on Sam's decision"]
 
-        subgraph Graph["GraphAgent support-desk (HazelConfiguration)"]
+        subgraph Graph["GraphAgent support-desk (SupportGraphConfiguration)"]
             direction TB
             triage["triage<br/>DecisionTriage"] -->|new escalation| escalate["escalate<br/>ticket + summary"]
             triage -->|otherwise| hazel
@@ -146,14 +146,14 @@ flowchart TB
 
 | Business need | Feature | Where |
 |---|---|---|
-| Each message runs through a clear, inspectable flow | `GraphAgent`, `AgentNodes`, subagents (DELEGATED / FORKED) | [HazelConfiguration](src/main/java/com/agent/acornatlas/support/agent/HazelConfiguration.java) |
-| Hazel picks her lookups herself, within limits | Tool-calling loop, `@Tool`, `spring.ai.tools.limits` | [HazelTools](src/main/java/com/agent/acornatlas/support/agent/HazelTools.java), [ToolLimitGuardAdvisor](src/main/java/com/agent/acornatlas/support/agent/ToolLimitGuardAdvisor.java), [application.yml](src/main/resources/application.yml) |
-| A human approves money and order changes | `AgentNodes.interrupt` + `resumeResult` | [HazelConfiguration](src/main/java/com/agent/acornatlas/support/agent/HazelConfiguration.java), [SupportDesk](src/main/java/com/agent/acornatlas/support/agent/SupportDesk.java), [StaffController](src/main/java/com/agent/acornatlas/support/staff/StaffController.java) |
-| A pending approval survives a restart | `CheckpointFeature` + `FileCheckpointStore` | [HazelConfiguration](src/main/java/com/agent/acornatlas/support/agent/HazelConfiguration.java) |
+| Each message runs through a clear, inspectable flow | `GraphAgent`, `AgentNodes`, subagents (DELEGATED / FORKED) | [SupportGraphConfiguration](src/main/java/com/agent/acornatlas/support/agent/graph/SupportGraphConfiguration.java) |
+| Hazel picks her lookups herself, within limits | Tool-calling loop, `@Tool`, `spring.ai.tools.limits` | [HazelTools](src/main/java/com/agent/acornatlas/support/agent/tool/HazelTools.java), [ToolLimitGuardAdvisor](src/main/java/com/agent/acornatlas/support/agent/advisor/ToolLimitGuardAdvisor.java), [application.yml](src/main/resources/application.yml) |
+| A human approves money and order changes | `AgentNodes.interrupt` + `resumeResult` | [SupportGraphConfiguration](src/main/java/com/agent/acornatlas/support/agent/graph/SupportGraphConfiguration.java), [SupportDesk](src/main/java/com/agent/acornatlas/support/agent/desk/SupportDesk.java), [StaffController](src/main/java/com/agent/acornatlas/support/staff/StaffController.java) |
+| A pending approval survives a restart | `CheckpointFeature` + `FileCheckpointStore` | [SupportGraphConfiguration](src/main/java/com/agent/acornatlas/support/agent/graph/SupportGraphConfiguration.java) |
 | Long chats stay coherent | `SessionFeature`, `TurnCountTrigger`, `WindowCompactionStrategy` (JDBC session store) | [SessionMemoryConfiguration](src/main/java/com/agent/acornatlas/support/session/SessionMemoryConfiguration.java) |
-| Customers never repeat themselves | `SessionRecallTools` (`conversation_search`), wrapped for the session id | [HazelTools](src/main/java/com/agent/acornatlas/support/agent/HazelTools.java) |
-| Angry or repeat complaints reach a human fast | `DecisionModel` with score, yes/no and choice questions | [DecisionTriage](src/main/java/com/agent/acornatlas/support/escalation/DecisionTriage.java), [EscalationSteps](src/main/java/com/agent/acornatlas/support/agent/EscalationSteps.java) |
-| Sam's replies and the calm tone reach Hazel | A `CallAdvisor` that extends her system prompt | [EscalationNoteAdvisor](src/main/java/com/agent/acornatlas/support/agent/EscalationNoteAdvisor.java) |
+| Customers never repeat themselves | `SessionRecallTools` (`conversation_search`), wrapped for the session id | [HazelTools](src/main/java/com/agent/acornatlas/support/agent/tool/HazelTools.java) |
+| Angry or repeat complaints reach a human fast | `DecisionModel` with score, yes/no and choice questions | [DecisionTriage](src/main/java/com/agent/acornatlas/support/escalation/DecisionTriage.java), [EscalationSteps](src/main/java/com/agent/acornatlas/support/agent/graph/EscalationSteps.java) |
+| Sam's replies and the calm tone reach Hazel | A `CallAdvisor` that extends her system prompt | [EscalationNoteAdvisor](src/main/java/com/agent/acornatlas/support/agent/advisor/EscalationNoteAdvisor.java) |
 | Reasoning shown apart from the answer (optional) | Message parts, `ReasoningPart` | Not built. Ollama returns the reasoning separately, and the app doesn't show it. |
 
 ## API errors

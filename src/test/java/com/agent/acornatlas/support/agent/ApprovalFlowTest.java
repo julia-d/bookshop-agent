@@ -21,6 +21,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 
+import com.agent.acornatlas.support.agent.desk.ChatTurn;
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
+import com.agent.acornatlas.support.agent.desk.SupportDeskUtil;
+import com.agent.acornatlas.support.agent.exception.AwaitingApprovalException;
+import com.agent.acornatlas.support.agent.recording.ToolCallRecord;
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.RefundRepository;
 import com.agent.acornatlas.support.approval.entity.ApprovalRequest;

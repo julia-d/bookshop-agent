@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.agent.acornatlas.support.agent.SupportDesk;
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
 import com.agent.acornatlas.support.approval.ApprovalAction;
 import com.agent.acornatlas.support.approval.ApprovalRepository;
 import com.agent.acornatlas.support.approval.entity.ApprovalRequest;

@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.agent.acornatlas.support.agent.ChatTurn;
-import com.agent.acornatlas.support.agent.SupportDesk;
+import com.agent.acornatlas.support.agent.desk.ChatTurn;
+import com.agent.acornatlas.support.agent.desk.SupportDesk;
 import com.agent.acornatlas.support.chat.dto.ChatMessage;
 import com.agent.acornatlas.support.chat.dto.ChatRequest;
 import com.agent.acornatlas.support.chat.dto.ChatResponse;
