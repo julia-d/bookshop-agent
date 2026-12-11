@@ -1,0 +1,7 @@
+package com.bookshop.support.chat.dto;
+
+/**
+ * One message in a {@link ChatResponse}.
+ */
+public record ChatMessage(String author, String text) {
+}

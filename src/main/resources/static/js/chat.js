@@ -1,7 +1,7 @@
 // The customer chat (SPEC 6.9): one session per chat, polled every 2 s so Hazel's follow-up and
 // Sam's replies appear without a reload.
 
-const STORAGE_KEY = 'acorn.chat';
+const STORAGE_KEY = 'bookshop.chat';
 const POLL_MS = 2000;
 
 const ui = {

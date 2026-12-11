@@ -47,7 +47,7 @@ Then open two browser tabs:
   at 768 MB.
 - **macOS:** Docker has no GPU access there, so run Ollama on the host (`ollama serve`) and use
   `docker compose up --build`.
-- **Settings:** `OLLAMA_BASE_URL` changes the Ollama address, and `ACORN_CHAT_MODEL` the chat model.
+- **Settings:** `OLLAMA_BASE_URL` changes the Ollama address, and `BOOKSHOP_CHAT_MODEL` the chat model.
 
 **Without Docker:** Java 25 and an Ollama on `localhost:11434`, then:
 
@@ -56,11 +56,13 @@ ollama pull qwen3:1.7b && ollama pull d1-omni:600m
 ./mvnw spring-boot:run
 ```
 
-**Data:** the H2 database and the checkpoints live in `./data`, or in the `acorn-data` named volume under Docker.
+**Data:** the H2 database and the checkpoints live in `./data`, or in the `bookshop-data` named volume under Docker.
 To start over:
 - **Without Docker:** delete `./data`.
-- **Under Docker:** `docker compose down`, then `docker volume rm <project>_acorn-data`. `docker compose down -v`
+- **Under Docker:** `docker compose down`, then `docker volume rm <project>_bookshop-data`. `docker compose down -v`
   also works, but it deletes the downloaded models too.
+- **Data from before the rename to "bookshop":** the app no longer reads `./data/acorn*` or the `<project>_acorn-data`
+  volume. Delete them; a pending approval from back then can't be resumed.
 
 ## The demo story
 
@@ -146,20 +148,20 @@ flowchart TB
 
 | Business need | Feature | Where |
 |---|---|---|
-| Each message runs through a clear, inspectable flow | `GraphAgent`, `AgentNodes`, subagents (DELEGATED / FORKED) | [SupportGraphConfiguration](src/main/java/com/agent/acornatlas/support/agent/graph/SupportGraphConfiguration.java) |
-| Hazel picks her lookups herself, within limits | Tool-calling loop, `@Tool`, `spring.ai.tools.limits` | [HazelTools](src/main/java/com/agent/acornatlas/support/agent/tool/HazelTools.java), [ToolLimitGuardAdvisor](src/main/java/com/agent/acornatlas/support/agent/advisor/ToolLimitGuardAdvisor.java), [application.yml](src/main/resources/application.yml) |
-| A human approves money and order changes | `AgentNodes.interrupt` + `resumeResult` | [SupportGraphConfiguration](src/main/java/com/agent/acornatlas/support/agent/graph/SupportGraphConfiguration.java), [SupportDesk](src/main/java/com/agent/acornatlas/support/agent/desk/SupportDesk.java), [StaffController](src/main/java/com/agent/acornatlas/support/staff/StaffController.java) |
-| A pending approval survives a restart | `CheckpointFeature` + `FileCheckpointStore` | [SupportGraphConfiguration](src/main/java/com/agent/acornatlas/support/agent/graph/SupportGraphConfiguration.java) |
-| Long chats stay coherent | `SessionFeature`, `TurnCountTrigger`, `WindowCompactionStrategy` (JDBC session store) | [SessionMemoryConfiguration](src/main/java/com/agent/acornatlas/support/session/SessionMemoryConfiguration.java) |
-| Customers never repeat themselves | `SessionRecallTools` (`conversation_search`), wrapped for the session id | [HazelTools](src/main/java/com/agent/acornatlas/support/agent/tool/HazelTools.java) |
-| Angry or repeat complaints reach a human fast | `DecisionModel` with score, yes/no and choice questions | [DecisionTriage](src/main/java/com/agent/acornatlas/support/escalation/DecisionTriage.java), [EscalationSteps](src/main/java/com/agent/acornatlas/support/agent/graph/EscalationSteps.java) |
-| Sam's replies and the calm tone reach Hazel | A `CallAdvisor` that extends her system prompt | [EscalationNoteAdvisor](src/main/java/com/agent/acornatlas/support/agent/advisor/EscalationNoteAdvisor.java) |
+| Each message runs through a clear, inspectable flow | `GraphAgent`, `AgentNodes`, subagents (DELEGATED / FORKED) | [SupportGraphConfiguration](src/main/java/com/bookshop/support/agent/graph/SupportGraphConfiguration.java) |
+| Hazel picks her lookups herself, within limits | Tool-calling loop, `@Tool`, `spring.ai.tools.limits` | [HazelTools](src/main/java/com/bookshop/support/agent/tool/HazelTools.java), [ToolLimitGuardAdvisor](src/main/java/com/bookshop/support/agent/advisor/ToolLimitGuardAdvisor.java), [application.yml](src/main/resources/application.yml) |
+| A human approves money and order changes | `AgentNodes.interrupt` + `resumeResult` | [SupportGraphConfiguration](src/main/java/com/bookshop/support/agent/graph/SupportGraphConfiguration.java), [SupportDesk](src/main/java/com/bookshop/support/agent/desk/SupportDesk.java), [StaffController](src/main/java/com/bookshop/support/staff/StaffController.java) |
+| A pending approval survives a restart | `CheckpointFeature` + `FileCheckpointStore` | [SupportGraphConfiguration](src/main/java/com/bookshop/support/agent/graph/SupportGraphConfiguration.java) |
+| Long chats stay coherent | `SessionFeature`, `TurnCountTrigger`, `WindowCompactionStrategy` (JDBC session store) | [SessionMemoryConfiguration](src/main/java/com/bookshop/support/session/SessionMemoryConfiguration.java) |
+| Customers never repeat themselves | `SessionRecallTools` (`conversation_search`), wrapped for the session id | [HazelTools](src/main/java/com/bookshop/support/agent/tool/HazelTools.java) |
+| Angry or repeat complaints reach a human fast | `DecisionModel` with score, yes/no and choice questions | [DecisionTriage](src/main/java/com/bookshop/support/escalation/DecisionTriage.java), [EscalationSteps](src/main/java/com/bookshop/support/agent/graph/EscalationSteps.java) |
+| Sam's replies and the calm tone reach Hazel | A `CallAdvisor` that extends her system prompt | [EscalationNoteAdvisor](src/main/java/com/bookshop/support/agent/advisor/EscalationNoteAdvisor.java) |
 | Reasoning shown apart from the answer (optional) | Message parts, `ReasoningPart` | Not built. Ollama returns the reasoning separately, and the app doesn't show it. |
 
 ## API errors
 
 Every API error is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem (`application/problem+json`),
-written by [ApiExceptionHandler](src/main/java/com/agent/acornatlas/support/web/ApiExceptionHandler.java). Besides
+written by [ApiExceptionHandler](src/main/java/com/bookshop/support/web/ApiExceptionHandler.java). Besides
 `status`, `title` and `detail`, it has a `code` the UI can switch on:
 
 | Status | `code` | When |
@@ -202,7 +204,7 @@ Model and tool failures are not HTTP errors: the customer gets Hazel's fixed "I'
     - one retry without thinking once the tools have answered;
     - tool errors written for the model.
   - When a run still fails, the customer gets a fixed "I'm having trouble…" line and can try again.
-  - A bigger model (`ACORN_CHAT_MODEL`) behaves better if your machine can run it.
+  - A bigger model (`BOOKSHOP_CHAT_MODEL`) behaves better if your machine can run it.
 - **One message at a time.** The chat input is locked while Hazel answers and while a request waits for Sam.
 - **No real security: it is a demo, not a shop.**
   - **No authentication.** Anyone who can reach the app can use both the chat API and the staff API
