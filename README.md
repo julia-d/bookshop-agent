@@ -48,6 +48,8 @@ Then open two browser tabs:
 - **macOS:** Docker has no GPU access there, so run Ollama on the host (`ollama serve`) and use
   `docker compose up --build`.
 - **Settings:** `OLLAMA_BASE_URL` changes the Ollama address, and `BOOKSHOP_CHAT_MODEL` the chat model.
+  `OLLAMA_MAX_LOADED_MODELS` (default `1`) is how many models the bundled Ollama keeps in memory: with 1
+  it swaps between the two (slower, fits in about 3 GB); with enough memory (about 6 GB), set it to `2`.
 
 **Without Docker:** Java 25 and an Ollama on `localhost:11434`, then:
 

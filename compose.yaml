@@ -6,7 +6,8 @@
 # In both modes the app reaches Ollama on host.docker.internal:11434. With the `ollama`
 # profile, that is the bundled container (it publishes port 11434 on the host). Without it,
 # it is the Ollama installed on the host. So don't run both at once: the port would clash.
-# OLLAMA_BASE_URL overrides the address, BOOKSHOP_CHAT_MODEL the chat model. The first start
+# OLLAMA_BASE_URL overrides the address, BOOKSHOP_CHAT_MODEL the chat model,
+# OLLAMA_MAX_LOADED_MODELS how many models the bundled Ollama keeps in memory (default 1). The first start
 # pulls about 2 GB of models (qwen3:1.7b and d1-omni:600m).
 
 services:
@@ -36,6 +37,11 @@ services:
     # `latest` (0.30.10) didn't have it.
     image: ollama/ollama:0.40.21
     profiles: ["ollama"]
+    environment:
+      # Both models together take about 5.3 GB, more than Docker Desktop often gives. With 1,
+      # Ollama keeps one loaded and swaps on each switch (slower, but it fits). On a machine
+      # with more memory, set OLLAMA_MAX_LOADED_MODELS=2 (or 0 for Ollama's own default).
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
     ports:
       - "11434:11434"
     volumes:
