@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.agent.acornatlas.support.escalation.entity.Escalation;
 import com.agent.acornatlas.support.transcript.Author;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
 

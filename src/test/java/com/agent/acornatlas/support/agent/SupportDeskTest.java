@@ -26,8 +26,8 @@ import org.springframework.web.client.ResourceAccessException;
 
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 import com.agent.acornatlas.support.transcript.Author;
-import com.agent.acornatlas.support.transcript.TranscriptEntry;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
+import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
 
 /**
  * One customer message through the whole agent run, with a scripted chat model.

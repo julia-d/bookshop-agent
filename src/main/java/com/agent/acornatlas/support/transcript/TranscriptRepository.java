@@ -12,6 +12,8 @@ import org.springframework.stereotype.Repository;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
+
 /**
  * The chat transcript (SPEC 6.7): what the UI shows. Hazel's own memory is the session
  * log, kept by the {@code SessionFeature}.

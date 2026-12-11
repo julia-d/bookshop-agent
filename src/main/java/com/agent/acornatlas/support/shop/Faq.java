@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
+import com.agent.acornatlas.support.shop.dto.FaqEntry;
+
 /**
  * The shop FAQ from {@code faq.md}, one entry per {@code ## } section, with a plain keyword
  * search (no vector store).

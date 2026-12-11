@@ -25,10 +25,10 @@ import org.springframework.context.annotation.Primary;
 
 import com.agent.acornatlas.support.Application;
 import com.agent.acornatlas.support.approval.ApprovalRepository;
-import com.agent.acornatlas.support.approval.ApprovalRequest;
 import com.agent.acornatlas.support.approval.RefundRepository;
-import com.agent.acornatlas.support.transcript.TranscriptEntry;
+import com.agent.acornatlas.support.approval.entity.ApprovalRequest;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
+import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
 
 /**
  * Scene R (SPEC 5): the app stops while a run waits for Sam, starts again, and his approval

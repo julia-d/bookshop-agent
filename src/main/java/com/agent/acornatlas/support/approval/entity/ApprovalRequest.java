@@ -1,8 +1,10 @@
-package com.agent.acornatlas.support.approval;
+package com.agent.acornatlas.support.approval.entity;
 
 import java.time.Instant;
 
 import org.jspecify.annotations.Nullable;
+
+import com.agent.acornatlas.support.approval.ApprovalAction;
 
 /**
  * A proposed action waiting for, or decided by, Sam (SPEC 6.7 {@code approval_request}).

@@ -14,9 +14,9 @@ import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 
 import reactor.core.publisher.Flux;
 
-import com.agent.acornatlas.support.escalation.Escalation;
-import com.agent.acornatlas.support.escalation.EscalationMessage;
 import com.agent.acornatlas.support.escalation.EscalationRepository;
+import com.agent.acornatlas.support.escalation.entity.Escalation;
+import com.agent.acornatlas.support.escalation.entity.EscalationMessage;
 import com.agent.acornatlas.support.transcript.Author;
 
 /**

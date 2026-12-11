@@ -1,8 +1,10 @@
-package com.agent.acornatlas.support.escalation;
+package com.agent.acornatlas.support.escalation.entity;
 
 import java.time.Instant;
 
 import org.jspecify.annotations.Nullable;
+
+import com.agent.acornatlas.support.escalation.TriageResult;
 
 /**
  * An escalation ticket (SPEC 4.3, 6.7): at most one per session.

@@ -1,4 +1,4 @@
-package com.agent.acornatlas.support.shop;
+package com.agent.acornatlas.support.shop.dto;
 
 /**
  * One FAQ entry: a {@code ## } section of {@code faq.md}.

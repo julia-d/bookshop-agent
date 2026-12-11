@@ -1,4 +1,4 @@
-package com.agent.acornatlas.support.shop;
+package com.agent.acornatlas.support.shop.dto;
 
 import java.time.LocalDate;
 import java.util.List;

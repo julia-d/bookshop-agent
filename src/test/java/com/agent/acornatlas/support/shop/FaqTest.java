@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import com.agent.acornatlas.support.shop.dto.FaqEntry;
+
 class FaqTest {
 
     private final Faq faq = new Faq();

@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 
 import com.agent.acornatlas.support.session.ChatSessionRepository;
 import com.agent.acornatlas.support.shop.Faq;
-import com.agent.acornatlas.support.shop.FaqEntry;
 import com.agent.acornatlas.support.shop.OrderRepository;
-import com.agent.acornatlas.support.shop.OrderSummary;
-import com.agent.acornatlas.support.shop.Tracking;
+import com.agent.acornatlas.support.shop.dto.FaqEntry;
+import com.agent.acornatlas.support.shop.dto.OrderSummary;
+import com.agent.acornatlas.support.shop.dto.Tracking;
 
 /**
  * Hazel's read-only tools. The customer is never a tool parameter: each tool reads the

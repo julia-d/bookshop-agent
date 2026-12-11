@@ -17,16 +17,16 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import com.agent.acornatlas.support.escalation.Escalation;
 import com.agent.acornatlas.support.escalation.EscalationRepository;
 import com.agent.acornatlas.support.escalation.Triage;
 import com.agent.acornatlas.support.escalation.TriageResult;
+import com.agent.acornatlas.support.escalation.entity.Escalation;
 import com.agent.acornatlas.support.session.ChatSessionRepository;
-import com.agent.acornatlas.support.shop.Customer;
 import com.agent.acornatlas.support.shop.CustomerRepository;
+import com.agent.acornatlas.support.shop.entity.Customer;
 import com.agent.acornatlas.support.transcript.Author;
-import com.agent.acornatlas.support.transcript.TranscriptEntry;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
+import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
 
 /**
  * The two graph steps before Hazel (SPEC 4.3, 6.1): triage every customer message, and open

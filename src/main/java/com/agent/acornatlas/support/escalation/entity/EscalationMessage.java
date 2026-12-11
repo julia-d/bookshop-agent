@@ -1,4 +1,4 @@
-package com.agent.acornatlas.support.escalation;
+package com.agent.acornatlas.support.escalation.entity;
 
 import java.time.Instant;
 

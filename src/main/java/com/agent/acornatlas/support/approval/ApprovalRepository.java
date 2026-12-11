@@ -14,6 +14,8 @@ import org.springframework.stereotype.Repository;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import com.agent.acornatlas.support.approval.entity.ApprovalRequest;
+
 /**
  * Approval requests (SPEC 6.7). A PENDING row is also the durable lock of its chat: it
  * survives a restart, unlike the in-memory run guard.

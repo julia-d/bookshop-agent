@@ -22,13 +22,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 
 import com.agent.acornatlas.support.approval.ApprovalRepository;
-import com.agent.acornatlas.support.approval.ApprovalRequest;
 import com.agent.acornatlas.support.approval.RefundRepository;
+import com.agent.acornatlas.support.approval.entity.ApprovalRequest;
 import com.agent.acornatlas.support.shop.OrderRepository;
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 import com.agent.acornatlas.support.transcript.Author;
-import com.agent.acornatlas.support.transcript.TranscriptEntry;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
+import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
 
 /**
  * Hazel proposes, the app validates, the run pauses for Sam, his decision resumes it (SPEC 4.2,

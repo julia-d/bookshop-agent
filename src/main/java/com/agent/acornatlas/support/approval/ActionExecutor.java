@@ -3,8 +3,9 @@ package com.agent.acornatlas.support.approval;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import com.agent.acornatlas.support.shop.OrderDetail;
+import com.agent.acornatlas.support.approval.entity.ApprovalRequest;
 import com.agent.acornatlas.support.shop.OrderRepository;
+import com.agent.acornatlas.support.shop.entity.OrderDetail;
 
 /**
  * Carries out an approved action, deterministically, after Sam's decision (SPEC 4.2). Never

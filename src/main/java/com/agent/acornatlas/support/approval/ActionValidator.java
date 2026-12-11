@@ -8,8 +8,9 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-import com.agent.acornatlas.support.shop.OrderDetail;
 import com.agent.acornatlas.support.shop.OrderRepository;
+import com.agent.acornatlas.support.shop.entity.OrderDetail;
+import com.agent.acornatlas.support.shop.entity.OrderLine;
 
 /**
  * The deterministic check every proposed action passes before Sam sees it (SPEC 4.2). A
@@ -58,13 +59,13 @@ public class ActionValidator {
         if (!REASONS.contains(reason)) {
             return Validation.rejected("A refund needs one of these reasons: DAMAGED, NOT_RECEIVED or WRONG_ITEM.");
         }
-        List<OrderDetail.Line> matches = matchTitle(order, proposed.bookTitle());
+        List<OrderLine> matches = matchTitle(order, proposed.bookTitle());
         if (matches.size() != 1) {
             return Validation.rejected("Order " + order.id() + " has no single book matching \""
                     + proposed.bookTitle() + "\". Its books: "
-                    + order.lines().stream().map(OrderDetail.Line::title).toList() + ".");
+                    + order.lines().stream().map(OrderLine::title).toList() + ".");
         }
-        OrderDetail.Line line = matches.get(0);
+        OrderLine line = matches.get(0);
         // Each refund is for one copy: never more refunds than copies ordered
         if (approvals.countOpenOrApprovedRefunds(order.id(), line.bookId()) >= line.qty()) {
             return Validation.rejected("A refund for " + line.title() + " on order " + order.id()
@@ -96,12 +97,12 @@ public class ActionValidator {
     }
 
     /** Exact title first (ignoring case), else the lines whose title contains it. */
-    private static List<OrderDetail.Line> matchTitle(OrderDetail order, @Nullable String title) {
+    private static List<OrderLine> matchTitle(OrderDetail order, @Nullable String title) {
         String wanted = title == null ? "" : title.strip().toLowerCase(Locale.ROOT);
         if (wanted.isEmpty()) {
             return List.of();
         }
-        List<OrderDetail.Line> exact = order.lines()
+        List<OrderLine> exact = order.lines()
             .stream()
             .filter(line -> line.title().toLowerCase(Locale.ROOT).equals(wanted))
             .toList();

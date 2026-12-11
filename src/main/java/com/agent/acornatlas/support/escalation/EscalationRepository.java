@@ -14,6 +14,8 @@ import org.springframework.util.Assert;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import com.agent.acornatlas.support.escalation.entity.Escalation;
+import com.agent.acornatlas.support.escalation.entity.EscalationMessage;
 import com.agent.acornatlas.support.transcript.Author;
 
 /**

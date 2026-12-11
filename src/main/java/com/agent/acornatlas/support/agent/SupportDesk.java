@@ -25,8 +25,8 @@ import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.core.JacksonException;
 
 import com.agent.acornatlas.support.approval.ApprovalRepository;
-import com.agent.acornatlas.support.approval.ApprovalRequest;
 import com.agent.acornatlas.support.approval.StaffDecision;
+import com.agent.acornatlas.support.approval.entity.ApprovalRequest;
 import com.agent.acornatlas.support.escalation.EscalationRepository;
 import com.agent.acornatlas.support.escalation.TriageResult;
 import com.agent.acornatlas.support.session.ChatSessionRepository;

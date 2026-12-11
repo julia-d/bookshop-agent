@@ -30,16 +30,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 
 import com.agent.acornatlas.support.approval.ApprovalRepository;
-
-import com.agent.acornatlas.support.escalation.Escalation;
-import com.agent.acornatlas.support.escalation.EscalationMessage;
 import com.agent.acornatlas.support.escalation.EscalationRepository;
 import com.agent.acornatlas.support.escalation.StaffReplies;
+import com.agent.acornatlas.support.escalation.entity.Escalation;
+import com.agent.acornatlas.support.escalation.entity.EscalationMessage;
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 import com.agent.acornatlas.support.testing.TriageScript;
 import com.agent.acornatlas.support.transcript.Author;
-import com.agent.acornatlas.support.transcript.TranscriptEntry;
 import com.agent.acornatlas.support.transcript.TranscriptRepository;
+import com.agent.acornatlas.support.transcript.entity.TranscriptEntry;
 
 /**
  * Triage and escalation through the whole agent run (SPEC 4.3, scene 4): once per session, a

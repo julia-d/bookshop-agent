@@ -13,6 +13,11 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.agent.acornatlas.support.shop.dto.OrderSummary;
+import com.agent.acornatlas.support.shop.dto.Tracking;
+import com.agent.acornatlas.support.shop.entity.OrderDetail;
+import com.agent.acornatlas.support.shop.entity.OrderLine;
+
 /**
  * Read access to orders and shipments. Every query filters by customer, so a customer only
  * ever sees their own orders.
@@ -30,7 +35,7 @@ public class OrderRepository {
      * The customer's orders, newest first, each with its book titles.
      */
     public List<OrderSummary> findByCustomer(String customerId) {
-        Map<String, OrderRow> orders = new LinkedHashMap<>();
+        Map<String, OrderSummary> orders = new LinkedHashMap<>();
         jdbc.sql("""
                 SELECT o.id, o.ordered_at, o.status, b.title
                 FROM customer_order o
@@ -44,7 +49,7 @@ public class OrderRepository {
                 String id = rs.getString("id");
                 LocalDate orderedOn = toDate(rs.getTimestamp("ordered_at"));
                 String status = rs.getString("status");
-                orders.computeIfAbsent(id, key -> new OrderRow(key, orderedOn, status, new ArrayList<>()))
+                orders.computeIfAbsent(id, key -> new OrderSummary(key, orderedOn, status, new ArrayList<>()))
                     .titles()
                     .add(rs.getString("title"));
             });
@@ -94,7 +99,7 @@ public class OrderRepository {
             .query((rs, row) -> new OrderDetail(rs.getString("id"), rs.getString("customer_id"),
                     rs.getString("status"), rs.getString("address"), toDate(rs.getTimestamp("delivered_at")),
                     rs.getString("book_id") == null ? List.of()
-                            : List.of(new OrderDetail.Line(rs.getString("book_id"), rs.getString("title"),
+                            : List.of(new OrderLine(rs.getString("book_id"), rs.getString("title"),
                                     rs.getBigDecimal("price"), rs.getInt("qty")))))
             .list();
         if (rows.isEmpty()) {
@@ -128,9 +133,6 @@ public class OrderRepository {
 
     private static LocalDate toDate(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toLocalDateTime().toLocalDate();
-    }
-
-    private record OrderRow(String id, LocalDate orderedOn, String status, List<String> titles) {
     }
 
 }

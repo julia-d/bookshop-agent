@@ -19,9 +19,9 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.agent.acornatlas.support.session.ChatSessionRepository;
-import com.agent.acornatlas.support.shop.FaqEntry;
-import com.agent.acornatlas.support.shop.OrderSummary;
-import com.agent.acornatlas.support.shop.Tracking;
+import com.agent.acornatlas.support.shop.dto.FaqEntry;
+import com.agent.acornatlas.support.shop.dto.OrderSummary;
+import com.agent.acornatlas.support.shop.dto.Tracking;
 import com.agent.acornatlas.support.testing.OfflineSpringBootTest;
 
 /**

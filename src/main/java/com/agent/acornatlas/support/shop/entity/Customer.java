@@ -1,4 +1,4 @@
-package com.agent.acornatlas.support.shop;
+package com.agent.acornatlas.support.shop.entity;
 
 /**
  * A customer of the (fictional) Acorn &amp; Atlas bookstore.

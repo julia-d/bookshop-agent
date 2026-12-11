@@ -9,6 +9,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.agent.acornatlas.support.approval.entity.Refund;
+
 /**
  * Refunds (SPEC 6.7). One approval refunds at most once: {@code approval_id} is unique.
  */
@@ -19,10 +21,6 @@ public class RefundRepository {
 
     public RefundRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
-    }
-
-    public record Refund(long approvalId, String orderId, String bookId, String reason, BigDecimal amount,
-            String status) {
     }
 
     /** Create the approval's refund unless it already exists. */
