@@ -30,10 +30,10 @@ import com.bookshop.support.shop.CustomerRepository;
 import com.bookshop.support.shop.OrderRepository;
 import com.bookshop.support.shop.entity.Customer;
 import com.bookshop.support.shop.entity.OrderDetail;
-import com.bookshop.support.staff.dto.ApprovalView;
-import com.bookshop.support.staff.dto.DecisionRequest;
-import com.bookshop.support.staff.dto.EscalationView;
-import com.bookshop.support.staff.dto.ReplyRequest;
+import com.bookshop.support.staff.dto.ApprovalViewDto;
+import com.bookshop.support.staff.dto.DecisionRequestDto;
+import com.bookshop.support.staff.dto.EscalationViewDto;
+import com.bookshop.support.staff.dto.ReplyRequestDto;
 
 /**
  * Sam's staff API (SPEC 6.8): the approvals queue and his decisions, and the escalation
@@ -67,7 +67,7 @@ class StaffController {
 
     /** All requests, or only those with the given status, oldest first. */
     @GetMapping("/approvals")
-    List<ApprovalView> approvals(@RequestParam(required = false) ApprovalRequest.@Nullable Status status) {
+    List<ApprovalViewDto> approvals(@RequestParam(required = false) ApprovalRequest.@Nullable Status status) {
         Map<String, String> names = customers.findAll()
             .stream()
             .collect(Collectors.toMap(Customer::id, Customer::name));
@@ -79,7 +79,7 @@ class StaffController {
      * 409 while a run on the chat is in progress, so the staff page can try again.
      */
     @PostMapping("/approvals/{id}")
-    ApprovalView decide(@PathVariable long id, @RequestBody @Valid DecisionRequest body) {
+    ApprovalViewDto decide(@PathVariable long id, @RequestBody @Valid DecisionRequestDto body) {
         ApprovalRequest request = supportDesk.decide(id, body.approve(), body.note())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no approval " + id));
         return view(request, customers.findAll().stream().collect(Collectors.toMap(Customer::id, Customer::name)));
@@ -87,21 +87,21 @@ class StaffController {
 
     /** All escalation tickets, newest first, each with its thread. */
     @GetMapping("/escalations")
-    List<EscalationView> escalations() {
+    List<EscalationViewDto> escalations() {
         Map<String, String> names = customerNames();
         return escalationRepository.findAll().stream().map(ticket -> view(ticket, names)).toList();
     }
 
     /** Sam's reply to an escalated chat, with an optional goodwill voucher code. */
     @PostMapping("/escalations/{id}/reply")
-    EscalationView reply(@PathVariable long id, @RequestBody @Valid ReplyRequest body) {
+    EscalationViewDto reply(@PathVariable long id, @RequestBody @Valid ReplyRequestDto body) {
         Escalation ticket = staffReplies.reply(id, body.text(), body.voucherCode())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no escalation " + id));
         return view(ticket, customerNames());
     }
 
-    private EscalationView view(Escalation ticket, Map<String, String> names) {
-        return new EscalationView(ticket.id(), ticket.sessionId(), ticket.customerId(),
+    private EscalationViewDto view(Escalation ticket, Map<String, String> names) {
+        return new EscalationViewDto(ticket.id(), ticket.sessionId(), ticket.customerId(),
                 names.getOrDefault(ticket.customerId(), ticket.customerId()), ticket.priority(), ticket.status(),
                 ticket.summary(), ticket.triage(), escalationRepository.messages(ticket.id()), ticket.createdAt());
     }
@@ -110,11 +110,11 @@ class StaffController {
         return customers.findAll().stream().collect(Collectors.toMap(Customer::id, Customer::name));
     }
 
-    private ApprovalView view(ApprovalRequest request, Map<String, String> names) {
+    private ApprovalViewDto view(ApprovalRequest request, Map<String, String> names) {
         ApprovalAction action = request.action();
         OrderDetail order = orders.findDetail(action.orderId()).orElse(null);
         LocalDate deliveredOn = order == null ? null : order.deliveredOn();
-        return new ApprovalView(request.id(), request.sessionId(), request.customerId(),
+        return new ApprovalViewDto(request.id(), request.sessionId(), request.customerId(),
                 names.getOrDefault(request.customerId(), request.customerId()), action, action.describe(),
                 action.amount(), order == null ? null : order.status(),
                 deliveredOn == null ? null : ChronoUnit.DAYS.between(deliveredOn, LocalDate.now()), request.status(),

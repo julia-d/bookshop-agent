@@ -8,6 +8,6 @@ import com.bookshop.support.transcript.entity.TranscriptEntry;
 /**
  * The chat as the UI shows it, plus what the behind-the-scenes panel needs (SPEC 6.8).
  */
-public record ChatState(List<TranscriptEntry> transcript, boolean awaitingApproval, boolean escalated,
+public record ChatStateDto(List<TranscriptEntry> transcript, boolean awaitingApproval, boolean escalated,
         SessionMemoryStats memory) {
 }

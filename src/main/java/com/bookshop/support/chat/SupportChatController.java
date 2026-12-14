@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.bookshop.support.agent.desk.ChatTurn;
 import com.bookshop.support.agent.desk.SupportDesk;
-import com.bookshop.support.chat.dto.ChatMessage;
-import com.bookshop.support.chat.dto.ChatRequest;
-import com.bookshop.support.chat.dto.ChatResponse;
-import com.bookshop.support.chat.dto.ChatState;
+import com.bookshop.support.chat.dto.ChatMessageDto;
+import com.bookshop.support.chat.dto.ChatRequestDto;
+import com.bookshop.support.chat.dto.ChatResponseDto;
+import com.bookshop.support.chat.dto.ChatStateDto;
 import com.bookshop.support.session.SessionMemoryInspector;
 import com.bookshop.support.transcript.TranscriptRepository;
 
@@ -49,17 +49,17 @@ class SupportChatController {
      * unknown session is an empty chat.
      */
     @GetMapping("/{sessionId}")
-    ChatState get(@PathVariable @Pattern(regexp = SESSION_ID) String sessionId) {
-        return new ChatState(transcript.list(sessionId), supportDesk.isAwaitingApproval(sessionId),
+    ChatStateDto get(@PathVariable @Pattern(regexp = SESSION_ID) String sessionId) {
+        return new ChatStateDto(transcript.list(sessionId), supportDesk.isAwaitingApproval(sessionId),
                 supportDesk.isEscalated(sessionId), memory.stats(sessionId));
     }
 
     @PostMapping("/{sessionId}")
-    ChatResponse post(@PathVariable @Pattern(regexp = SESSION_ID) String sessionId,
-            @RequestBody @Valid ChatRequest request) {
+    ChatResponseDto post(@PathVariable @Pattern(regexp = SESSION_ID) String sessionId,
+            @RequestBody @Valid ChatRequestDto request) {
         ChatTurn turn = supportDesk.handle(sessionId, request.customerId(), request.text());
-        return new ChatResponse(turn.awaitingApproval(), turn.escalated(),
-                List.of(new ChatMessage("HAZEL", turn.reply())), turn.triage(), turn.toolCalls());
+        return new ChatResponseDto(turn.awaitingApproval(), turn.escalated(),
+                List.of(new ChatMessageDto("HAZEL", turn.reply())), turn.triage(), turn.toolCalls());
     }
 
 }

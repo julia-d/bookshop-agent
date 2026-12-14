@@ -8,5 +8,5 @@ import com.bookshop.support.shop.validation.KnownCustomer;
 /**
  * A customer message: {@code POST /api/chat/{sessionId}} (SPEC 6.8).
  */
-public record ChatRequest(@NotNull @KnownCustomer String customerId, @NotBlank String text) {
+public record ChatRequestDto(@NotNull @KnownCustomer String customerId, @NotBlank String text) {
 }

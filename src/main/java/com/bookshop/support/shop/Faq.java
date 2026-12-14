@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
-import com.bookshop.support.shop.dto.FaqEntry;
+import com.bookshop.support.shop.dto.FaqEntryDto;
 
 /**
  * The shop FAQ from {@code faq.md}, one entry per {@code ## } section, with a plain keyword
@@ -29,7 +29,7 @@ public class Faq {
             "how", "i", "if", "in", "is", "it", "me", "my", "of", "on", "or", "the", "to", "we", "what", "when",
             "where", "with", "you", "your", "our", "us", "be", "have", "has", "was", "will", "would", "about");
 
-    private final List<FaqEntry> entries;
+    private final List<FaqEntryDto> entries;
 
     public Faq() {
         this(read(new ClassPathResource("faq.md")));
@@ -39,7 +39,7 @@ public class Faq {
         this.entries = parse(markdown);
     }
 
-    public List<FaqEntry> entries() {
+    public List<FaqEntryDto> entries() {
         return entries;
     }
 
@@ -47,12 +47,12 @@ public class Faq {
      * The best two entries for the question, best first: title words count double. Entries
      * sharing no word with the question are left out.
      */
-    public List<FaqEntry> search(String question) {
+    public List<FaqEntryDto> search(String question) {
         Set<String> words = words(question == null ? "" : question);
         if (words.isEmpty()) {
             return List.of();
         }
-        record Scored(FaqEntry entry, int score) {
+        record Scored(FaqEntryDto entry, int score) {
         }
         return entries.stream()
             .map(entry -> new Scored(entry, score(entry, words)))
@@ -63,7 +63,7 @@ public class Faq {
             .toList();
     }
 
-    private static int score(FaqEntry entry, Set<String> questionWords) {
+    private static int score(FaqEntryDto entry, Set<String> questionWords) {
         Set<String> title = words(entry.title());
         Set<String> text = words(entry.text());
         int score = 0;
@@ -95,14 +95,14 @@ public class Faq {
             .collect(Collectors.toSet());
     }
 
-    private static List<FaqEntry> parse(String markdown) {
-        List<FaqEntry> entries = new ArrayList<>();
+    private static List<FaqEntryDto> parse(String markdown) {
+        List<FaqEntryDto> entries = new ArrayList<>();
         String title = null;
         StringBuilder text = new StringBuilder();
         for (String line : markdown.split("\\R")) {
             if (line.startsWith("## ")) {
                 if (title != null) {
-                    entries.add(new FaqEntry(title, text.toString().strip()));
+                    entries.add(new FaqEntryDto(title, text.toString().strip()));
                 }
                 title = line.substring(3).strip();
                 text.setLength(0);
@@ -112,7 +112,7 @@ public class Faq {
             }
         }
         if (title != null) {
-            entries.add(new FaqEntry(title, text.toString().strip()));
+            entries.add(new FaqEntryDto(title, text.toString().strip()));
         }
         return List.copyOf(entries);
     }

@@ -13,8 +13,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import com.bookshop.support.shop.dto.OrderSummary;
-import com.bookshop.support.shop.dto.Tracking;
+import com.bookshop.support.shop.dto.OrderSummaryDto;
+import com.bookshop.support.shop.dto.TrackingDto;
 import com.bookshop.support.shop.entity.OrderDetail;
 import com.bookshop.support.shop.entity.OrderLine;
 
@@ -34,8 +34,8 @@ public class OrderRepository {
     /**
      * The customer's orders, newest first, each with its book titles.
      */
-    public List<OrderSummary> findByCustomer(String customerId) {
-        Map<String, OrderSummary> orders = new LinkedHashMap<>();
+    public List<OrderSummaryDto> findByCustomer(String customerId) {
+        Map<String, OrderSummaryDto> orders = new LinkedHashMap<>();
         jdbc.sql("""
                 SELECT o.id, o.ordered_at, o.status, b.title
                 FROM customer_order o
@@ -49,20 +49,20 @@ public class OrderRepository {
                 String id = rs.getString("id");
                 LocalDate orderedOn = toDate(rs.getTimestamp("ordered_at"));
                 String status = rs.getString("status");
-                orders.computeIfAbsent(id, key -> new OrderSummary(key, orderedOn, status, new ArrayList<>()))
+                orders.computeIfAbsent(id, key -> new OrderSummaryDto(key, orderedOn, status, new ArrayList<>()))
                     .titles()
                     .add(rs.getString("title"));
             });
         return orders.values()
             .stream()
-            .map(o -> new OrderSummary(o.id(), o.orderedOn(), o.status(), List.copyOf(o.titles())))
+            .map(o -> new OrderSummaryDto(o.id(), o.orderedOn(), o.status(), List.copyOf(o.titles())))
             .toList();
     }
 
     /**
      * Tracking for the order, if it belongs to the customer.
      */
-    public Optional<Tracking> findTracking(String orderId, String customerId) {
+    public Optional<TrackingDto> findTracking(String orderId, String customerId) {
         return jdbc.sql("""
                 SELECT o.id, o.status, s.carrier, s.tracking_no, s.last_event, s.last_event_at, s.eta
                 FROM customer_order o
@@ -74,7 +74,7 @@ public class OrderRepository {
             .query((rs, row) -> {
                 LocalDate lastScanOn = toDate(rs.getTimestamp("last_event_at"));
                 Date eta = rs.getDate("eta");
-                return new Tracking(rs.getString("id"), rs.getString("status"), rs.getString("carrier"),
+                return new TrackingDto(rs.getString("id"), rs.getString("status"), rs.getString("carrier"),
                         rs.getString("tracking_no"), rs.getString("last_event"), lastScanOn,
                         lastScanOn == null ? null : (int) ChronoUnit.DAYS.between(lastScanOn, LocalDate.now()),
                         eta == null ? null : eta.toLocalDate());

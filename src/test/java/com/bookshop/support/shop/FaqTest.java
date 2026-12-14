@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.bookshop.support.shop.dto.FaqEntry;
+import com.bookshop.support.shop.dto.FaqEntryDto;
 
 class FaqTest {
 
@@ -12,7 +12,7 @@ class FaqTest {
 
     @Test
     void readsEverySectionOfFaqMd() {
-        assertThat(faq.entries()).extracting(FaqEntry::title)
+        assertThat(faq.entries()).extracting(FaqEntryDto::title)
             .contains("Shipping times and delivery", "Returns", "Damaged or wrong items", "Pre-orders",
                     "School and bulk orders", "Gift wrapping");
     }
@@ -21,21 +21,21 @@ class FaqTest {
     void shippingQuestionFindsShippingFirst() {
         assertThat(faq.search("How long does shipping take?")).hasSizeBetween(1, 2)
             .first()
-            .extracting(FaqEntry::title)
+            .extracting(FaqEntryDto::title)
             .isEqualTo("Shipping times and delivery");
     }
 
     @Test
     void giftWrapQuestionFindsGiftWrapping() {
         assertThat(faq.search("Can you gift wrap it?")).first()
-            .extracting(FaqEntry::title)
+            .extracting(FaqEntryDto::title)
             .isEqualTo("Gift wrapping");
     }
 
     @Test
     void returnsTheTopTwoAtMost() {
         assertThat(faq.search("return a damaged book refund within 30 days of delivery")).hasSize(2)
-            .extracting(FaqEntry::title)
+            .extracting(FaqEntryDto::title)
             .containsExactlyInAnyOrder("Returns", "Damaged or wrong items");
     }
 

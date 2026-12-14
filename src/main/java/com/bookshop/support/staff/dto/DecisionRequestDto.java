@@ -8,5 +8,5 @@ import org.jspecify.annotations.Nullable;
 /**
  * Sam's decision on an approval request.
  */
-public record DecisionRequest(@NotNull Boolean approve, @Size(max = 1000) @Nullable String note) {
+public record DecisionRequestDto(@NotNull Boolean approve, @Size(max = 1000) @Nullable String note) {
 }

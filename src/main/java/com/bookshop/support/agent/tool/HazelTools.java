@@ -14,9 +14,9 @@ import org.springframework.stereotype.Component;
 import com.bookshop.support.session.ChatSessionRepository;
 import com.bookshop.support.shop.Faq;
 import com.bookshop.support.shop.OrderRepository;
-import com.bookshop.support.shop.dto.FaqEntry;
-import com.bookshop.support.shop.dto.OrderSummary;
-import com.bookshop.support.shop.dto.Tracking;
+import com.bookshop.support.shop.dto.FaqEntryDto;
+import com.bookshop.support.shop.dto.OrderSummaryDto;
+import com.bookshop.support.shop.dto.TrackingDto;
 
 /**
  * Hazel's read-only tools. The customer is never a tool parameter: each tool reads the
@@ -46,13 +46,13 @@ public class HazelTools {
     }
 
     @Tool(description = "List the current customer's orders: order id, order date, status and book titles.")
-    public List<OrderSummary> findOrders(ToolContext toolContext) {
+    public List<OrderSummaryDto> findOrders(ToolContext toolContext) {
         return orders.findByCustomer(customerId(toolContext));
     }
 
     @Tool(description = "Track the shipment of one of the current customer's orders: carrier, last scan, "
             + "estimated delivery.")
-    public Tracking trackShipment(@ToolParam(description = "The order id, like AA-1042") String orderId,
+    public TrackingDto trackShipment(@ToolParam(description = "The order id, like AA-1042") String orderId,
             ToolContext toolContext) {
         String id = normalize(orderId);
         if (id.isEmpty()) {
@@ -66,7 +66,7 @@ public class HazelTools {
 
     @Tool(description = "Search the shop FAQ (shipping, returns, damaged items, pre-orders, school orders, "
             + "gift wrapping, book picks). Returns the two best entries.")
-    public List<FaqEntry> searchFaq(@ToolParam(description = "The customer's question, in a few words")
+    public List<FaqEntryDto> searchFaq(@ToolParam(description = "The customer's question, in a few words")
             String question) {
         return faq.search(question);
     }

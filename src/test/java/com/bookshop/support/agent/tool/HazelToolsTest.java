@@ -19,9 +19,9 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.bookshop.support.session.ChatSessionRepository;
-import com.bookshop.support.shop.dto.FaqEntry;
-import com.bookshop.support.shop.dto.OrderSummary;
-import com.bookshop.support.shop.dto.Tracking;
+import com.bookshop.support.shop.dto.FaqEntryDto;
+import com.bookshop.support.shop.dto.OrderSummaryDto;
+import com.bookshop.support.shop.dto.TrackingDto;
 import com.bookshop.support.testing.OfflineSpringBootTest;
 
 /**
@@ -48,7 +48,7 @@ class HazelToolsTest {
 
     @Test
     void findOrdersListsOnlyTheSessionCustomersOrders() {
-        assertThat(tools.findOrders(toolContext("tools-maya"))).extracting(OrderSummary::id)
+        assertThat(tools.findOrders(toolContext("tools-maya"))).extracting(OrderSummaryDto::id)
             .containsExactly("AA-1043", "AA-1042");
         assertThat(tools.findOrders(toolContext("tools-maya")))
             .filteredOn(order -> order.id().equals("AA-1042"))
@@ -57,13 +57,13 @@ class HazelToolsTest {
                 assertThat(order.status()).isEqualTo("DELAYED");
                 assertThat(order.titles()).containsExactly("Clouds for Curious Kids", "Stars for Small Explorers");
             });
-        assertThat(tools.findOrders(toolContext("tools-daniel"))).extracting(OrderSummary::id)
+        assertThat(tools.findOrders(toolContext("tools-daniel"))).extracting(OrderSummaryDto::id)
             .containsExactly("AA-1044");
     }
 
     @Test
     void trackShipmentGivesTheCarriersLastScan() {
-        Tracking tracking = tools.trackShipment(" #aa-1042 ", toolContext("tools-maya"));
+        TrackingDto tracking = tools.trackShipment(" #aa-1042 ", toolContext("tools-maya"));
 
         assertThat(tracking.orderId()).isEqualTo("AA-1042");
         assertThat(tracking.status()).isEqualTo("DELAYED");
@@ -98,7 +98,7 @@ class HazelToolsTest {
 
     @Test
     void anOrderNotShippedYetHasNoCarrier() {
-        Tracking tracking = tools.trackShipment("AA-1044", toolContext("tools-daniel"));
+        TrackingDto tracking = tools.trackShipment("AA-1044", toolContext("tools-daniel"));
 
         assertThat(tracking.status()).isEqualTo("PROCESSING");
         assertThat(tracking.carrier()).isNull();
@@ -115,7 +115,7 @@ class HazelToolsTest {
     void searchFaqReturnsTheTopTwo() {
         assertThat(tools.searchFaq("how long does shipping take")).hasSizeLessThanOrEqualTo(2)
             .first()
-            .extracting(FaqEntry::title)
+            .extracting(FaqEntryDto::title)
             .isEqualTo("Shipping times and delivery");
     }
 

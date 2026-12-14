@@ -23,7 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import com.bookshop.support.agent.exception.AwaitingApprovalException;
 import com.bookshop.support.agent.exception.SessionBusyException;
 import com.bookshop.support.agent.exception.SessionCustomerMismatchException;
-import com.bookshop.support.web.dto.FieldMessage;
+import com.bookshop.support.web.dto.FieldMessageDto;
 
 /**
  * Every API error is an RFC 9457 problem ({@code application/problem+json}) with a {@code code}
@@ -68,14 +68,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        List<FieldMessage> errors = new ArrayList<>();
+        List<FieldMessageDto> errors = new ArrayList<>();
         ex.getParameterValidationResults().forEach(result -> {
             if (result instanceof Errors beanErrors) {
                 errors.addAll(errorsOf(beanErrors));
             }
             else {
                 String name = result.getMethodParameter().getParameterName();
-                result.getResolvableErrors().forEach(error -> errors.add(new FieldMessage(name, error.getDefaultMessage())));
+                result.getResolvableErrors().forEach(error -> errors.add(new FieldMessageDto(name, error.getDefaultMessage())));
             }
         });
         return invalid(ex.getBody(), errors, ex, headers, status, request);
@@ -94,7 +94,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return response;
     }
 
-    private ResponseEntity<Object> invalid(ProblemDetail problem, List<FieldMessage> errors, Exception ex,
+    private ResponseEntity<Object> invalid(ProblemDetail problem, List<FieldMessageDto> errors, Exception ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         problem.setDetail("The request has invalid fields.");
         problem.setProperty("code", "validation-failed");
@@ -102,10 +102,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
-    private static List<FieldMessage> errorsOf(Errors errors) {
-        List<FieldMessage> result = new ArrayList<>();
-        errors.getFieldErrors().forEach(error -> result.add(new FieldMessage(error.getField(), error.getDefaultMessage())));
-        errors.getGlobalErrors().forEach(error -> result.add(new FieldMessage(error.getObjectName(), error.getDefaultMessage())));
+    private static List<FieldMessageDto> errorsOf(Errors errors) {
+        List<FieldMessageDto> result = new ArrayList<>();
+        errors.getFieldErrors().forEach(error -> result.add(new FieldMessageDto(error.getField(), error.getDefaultMessage())));
+        errors.getGlobalErrors().forEach(error -> result.add(new FieldMessageDto(error.getObjectName(), error.getDefaultMessage())));
         return result;
     }
 
