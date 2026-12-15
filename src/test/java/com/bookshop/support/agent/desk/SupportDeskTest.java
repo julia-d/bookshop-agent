@@ -1,7 +1,7 @@
 package com.bookshop.support.agent.desk;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.List;
@@ -20,7 +20,7 @@ import org.springframework.test.annotation.DirtiesContext;
 
 import com.bookshop.support.agent.exception.SessionBusyException;
 import com.bookshop.support.agent.recording.ToolCallRecord;
-import com.bookshop.support.agent.tool.HazelTools;
+import com.bookshop.support.agent.tool.SupportAssistantTools;
 import com.bookshop.support.agent.tool.ToolErrorsForTheModel;
 import com.bookshop.support.testing.OfflineSpringBootTest;
 import com.bookshop.support.transcript.Author;
@@ -55,7 +55,7 @@ class SupportDeskTest {
             .isInstanceOf(ToolErrorsForTheModel.class);
     }
 
-    /** Through the autoconfigured ChatClient tool loop, as Hazel's client is built. */
+    /** Through the autoconfigured ChatClient tool loop, as the support assistant's client is built. */
     @Test
     void anUnexpectedToolErrorReachesTheModelAsTheFixedLine() {
         chatModel.replyWithToolCall("lookUpStock", "{}").reply("Sorry, I can't check that right now.");
@@ -98,7 +98,7 @@ class SupportDeskTest {
         assertThat(turn.toolCalls().get(0).result()).contains("AA-1042", "AA-1043").doesNotContain("AA-1044");
         assertThat(turn.toolCalls().get(1).arguments()).contains("AA-1042");
         assertThat(turn.toolCalls().get(1).result()).contains("Parcelway", "PW-88231407");
-        // Hazel's system prompt goes with the model call
+        // The support assistant's system prompt goes with the model call
         List<Message> firstPrompt = chatModel.getPrompts().get(promptsBefore).getInstructions();
         assertThat(firstPrompt).filteredOn(SystemMessage.class::isInstance)
             .singleElement()
@@ -146,7 +146,7 @@ class SupportDeskTest {
             .singleElement()
             .extracting(TranscriptEntry::text)
             .asString()
-            .startsWith("Hazel's run failed: Hazel reached the tool call limit (run ");
+            .startsWith("The support assistant's run failed: the support assistant reached the tool call limit (run ");
     }
 
     @Test
@@ -227,7 +227,7 @@ class SupportDeskTest {
     }
 
     @Test
-    void theTranscriptHasTheCustomerMessageAndHazelsReplyWithHerToolCalls() {
+    void theTranscriptHasTheCustomerMessageAndTheSupportAssistantReplyWithItsToolCalls() {
         chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders."));
 
         supportDesk.handle("desk-transcript", "maya", "What did I order?");
@@ -236,10 +236,11 @@ class SupportDeskTest {
             assertThat(customer.author()).isEqualTo(Author.CUSTOMER);
             assertThat(customer.text()).isEqualTo("What did I order?");
             assertThat(customer.metadata()).isNull();
-        }, hazel -> {
-            assertThat(hazel.author()).isEqualTo(Author.HAZEL);
-            assertThat(hazel.text()).isEqualTo("You have two orders.");
-            assertThat(hazel.metadata().path("toolCalls").path(0).path("name").asString()).isEqualTo("findOrders");
+        }, supportAssistant -> {
+            assertThat(supportAssistant.author()).isEqualTo(Author.SUPPORT_ASSISTANT);
+            assertThat(supportAssistant.text()).isEqualTo("You have two orders.");
+            assertThat(supportAssistant.metadata().path("toolCalls").path(0).path("name").asString())
+                .isEqualTo("findOrders");
         });
     }
 
@@ -250,18 +251,19 @@ class SupportDeskTest {
         supportDesk.handle("desk-failed", "maya", "Hello?");
 
         assertThat(transcript.list("desk-failed")).extracting(TranscriptEntry::author)
-            .containsExactly(Author.CUSTOMER, Author.SYSTEM, Author.HAZEL);
+            .containsExactly(Author.CUSTOMER, Author.SYSTEM, Author.SUPPORT_ASSISTANT);
         assertThat(transcript.list("desk-failed")).satisfiesExactly(
                 customer -> assertThat(customer.text()).isEqualTo("Hello?"),
-                system -> assertThat(system.text()).startsWith("Hazel's run failed: an unexpected error (run ")
+                system -> assertThat(system.text())
+                    .startsWith("The support assistant's run failed: an unexpected error (run ")
                     .endsWith("; details in the server log)")
                     .as("never the exception's own text")
                     .doesNotContain("model down", "IllegalStateException"),
-                hazel -> assertThat(hazel.text()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY));
+                supportAssistant -> assertThat(supportAssistant.text()).isEqualTo(SupportDeskUtil.TROUBLE_REPLY));
     }
 
     @Test
-    void aSecondMessageWhileHazelIsAnsweringIsRefused() throws Exception {
+    void aSecondMessageWhileTheSupportAssistantIsAnsweringIsRefused() throws Exception {
         CountDownLatch modelCalled = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         chatModel.replyWhen("Please hold on", () -> {
@@ -298,7 +300,8 @@ class SupportDeskTest {
             .singleElement()
             .extracting(TranscriptEntry::text)
             .asString()
-            .startsWith("Hazel's run failed: Hazel's answer was empty or couldn't be read (run ");
+            .startsWith("The support assistant's run failed: "
+                    + "the support assistant's answer was empty or couldn't be read (run ");
     }
 
     @Test
@@ -310,9 +313,9 @@ class SupportDeskTest {
 
         assertThat(turn.toolCalls()).singleElement()
             .extracting(ToolCallRecord::result)
-            .isEqualTo("failed: " + HazelTools.MISSING_ORDER_ID);
+            .isEqualTo("failed: " + SupportAssistantTools.MISSING_ORDER_ID);
         assertThat(lastToolResponses()).as("the model gets the same hint")
-            .anySatisfy(text -> assertThat(text).contains(HazelTools.MISSING_ORDER_ID));
+            .anySatisfy(text -> assertThat(text).contains(SupportAssistantTools.MISSING_ORDER_ID));
     }
 
     private List<String> lastToolResponses() {

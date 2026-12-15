@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 
 
 /**
- * Hazel's memory of a chat (SPEC 6.4): the conversation kept per session in the JDBC
- * {@link SessionService}, compacted after each run, and searchable for recall.
+ * The support assistant's memory of a chat (SPEC 6.4): the conversation kept per session in the
+ * JDBC {@link SessionService}, compacted after each run, and searchable for recall.
  */
 @Configuration(proxyBeanMethods = false)
 class SessionMemoryConfiguration {

@@ -20,12 +20,13 @@ import com.bookshop.support.escalation.entity.EscalationMessage;
 import com.bookshop.support.transcript.Author;
 
 /**
- * Once a chat is escalated, adds the escalation note to Hazel's system prompt for the rest of
- * the session (SPEC 4.3): the calm tone, Sam has the case, and everything Sam told the
- * customer. Sam's replies come in here, not through session memory: writing to the session
- * outside a run would make a run paused for approval drop the customer's message on resume.
+ * Once a chat is escalated, adds the escalation note to the support assistant's system prompt for
+ * the rest of the session (SPEC 4.3): the calm tone, the shop manager has the case, and everything
+ * staff told the customer. Staff replies come in here, not through session memory: writing to the
+ * session outside a run would make a run paused for approval drop the customer's message on resume.
  * The run's {@link ExecutionContext} is in the advisor context ({@code ChatClientAgent} puts it
- * there), so the session id comes from it. Runs before the tool loop, once per Hazel call.
+ * there), so the session id comes from it. Runs before the tool loop, once per support assistant
+ * call.
  */
 public class EscalationNoteAdvisor implements CallAdvisor, StreamAdvisor {
 
@@ -69,15 +70,15 @@ public class EscalationNoteAdvisor implements CallAdvisor, StreamAdvisor {
     }
 
     static String note(List<EscalationMessage> thread) {
-        List<String> samSaid = thread.stream()
+        List<String> staffSaid = thread.stream()
             .filter(message -> message.author() == Author.STAFF)
             .map(message -> "- " + message.text())
             .toList();
-        if (samSaid.isEmpty()) {
+        if (staffSaid.isEmpty()) {
             return NOTE;
         }
         return NOTE + "\nSam (shop manager) has already written to the customer in this chat, oldest first:\n"
-                + String.join("\n", samSaid)
+                + String.join("\n", staffSaid)
                 + "\nKeep to what Sam said. Don't repeat a voucher code unless the customer asks for it.";
     }
 

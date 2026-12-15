@@ -5,6 +5,6 @@ package com.bookshop.support.transcript;
  */
 public enum Author {
 
-    CUSTOMER, HAZEL, STAFF, SYSTEM
+    CUSTOMER, SUPPORT_ASSISTANT, STAFF, SYSTEM
 
 }

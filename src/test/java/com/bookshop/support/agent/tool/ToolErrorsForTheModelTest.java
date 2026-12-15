@@ -25,8 +25,9 @@ class ToolErrorsForTheModelTest {
 
     @Test
     void aRefusalReachesTheModelAsWritten() {
-        assertThat(processor.process(new ToolExecutionException(TRACK, new ToolRefusal(HazelTools.MISSING_ORDER_ID))))
-            .isEqualTo(HazelTools.MISSING_ORDER_ID);
+        ToolRefusal refusal = new ToolRefusal(SupportAssistantTools.MISSING_ORDER_ID);
+        assertThat(processor.process(new ToolExecutionException(TRACK, refusal)))
+            .isEqualTo(SupportAssistantTools.MISSING_ORDER_ID);
     }
 
     @Test

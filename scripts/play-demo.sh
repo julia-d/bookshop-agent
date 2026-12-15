@@ -50,7 +50,7 @@ say() {
     -d "$body" "$BASE/api/chat/$SESSION" || true)
   echo "   HTTP ${status:-000} in $((SECONDS - start)) s"
   if [ "$status" = "200" ]; then
-    echo "   Hazel: $(field text "$file")"
+    echo "   Support assistant: $(field text "$file")"
     echo "   awaitingApproval=$(field awaitingApproval "$file") escalated=$(field escalated "$file") triage=$(field reason "$file")"
     tools "$file" | sed 's/^/   tool: /'
   fi
@@ -74,14 +74,14 @@ fetch "$OUT/pending.json" "$BASE/api/staff/approvals?status=PENDING"
 APPROVAL=$(tr '{' '\n' < "$OUT/pending.json" | grep "\"sessionId\":\"$SESSION\"" | grep -o '^"id":[0-9]*' | head -1 | cut -d: -f2 || true)
 if [ -n "$APPROVAL" ]; then
   echo
-  echo "== Sam approves request #$APPROVAL"
+  echo "== Staff approves request #$APPROVAL"
   start=$SECONDS
   fetch "$OUT/approval.json" -H "Content-Type: application/json" -d '{"approve":true,"note":"So sorry about the cover!"}' \
     "$BASE/api/staff/approvals/$APPROVAL"
   echo "   status=$(field status "$OUT/approval.json") in $((SECONDS - start)) s"
   fetch "$OUT/after-approval.json" "$BASE/api/chat/$SESSION"
 else
-  echo "   (no pending approval for this session: Hazel didn't propose a valid refund)"
+  echo "   (no pending approval for this session: the support assistant didn't propose a valid refund)"
 fi
 
 say scene3 "What about the return I mentioned earlier?"
@@ -91,7 +91,7 @@ fetch "$OUT/escalations.json" "$BASE/api/staff/escalations"
 TICKET=$(tr '{' '\n' < "$OUT/escalations.json" | grep "\"sessionId\":\"$SESSION\"" | grep -o '^"id":[0-9]*' | head -1 | cut -d: -f2 || true)
 if [ -n "$TICKET" ]; then
   echo
-  echo "== Sam replies to ticket #$TICKET"
+  echo "== Staff replies to ticket #$TICKET"
   fetch "$OUT/staff-reply.json" -H "Content-Type: application/json" \
     -d '{"text":"So sorry, Maya. Your order ships today by express.","voucherCode":"SORRY-10"}' \
     "$BASE/api/staff/escalations/$TICKET/reply"

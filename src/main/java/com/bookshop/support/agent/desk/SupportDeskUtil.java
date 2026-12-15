@@ -30,7 +30,7 @@ public final class SupportDeskUtil {
             "I'm having trouble looking that up right now. Please try again in a moment.";
 
     /**
-     * What the customer sees while the run waits for Sam (SPEC 5, scene 2).
+     * What the customer sees while the run waits for staff (SPEC 5, scene 2).
      */
     public static final String WAITING_REPLY =
             "Thank you. I've passed your request to Sam, our shop manager, who will review it shortly.";
@@ -50,7 +50,7 @@ public final class SupportDeskUtil {
     }
 
     /**
-     * What the behind-the-scenes panel needs on a HAZEL row.
+     * What the behind-the-scenes panel needs on a SUPPORT_ASSISTANT row.
      */
     static Map<String, Object> metadata(List<ToolCallRecord> calls, @Nullable TriageResult triage,
             @Nullable Long approvalId) {
@@ -75,10 +75,10 @@ public final class SupportDeskUtil {
         Throwable cause = ex;
         for (int depth = 0; cause != null && depth < 10; depth++, cause = cause.getCause()) {
             if (cause instanceof ToolLimitGuardAdvisor.ToolCallLimitReachedException) {
-                return "Hazel reached the tool call limit";
+                return "the support assistant reached the tool call limit";
             }
             if (cause instanceof EmptyAnswerException || cause instanceof JacksonException) {
-                return "Hazel's answer was empty or couldn't be read";
+                return "the support assistant's answer was empty or couldn't be read";
             }
             // OllamaApi turns HTTP errors into these (RetryUtils.DEFAULT_RESPONSE_ERROR_HANDLER)
             if (cause instanceof NonTransientAiException || cause instanceof TransientAiException

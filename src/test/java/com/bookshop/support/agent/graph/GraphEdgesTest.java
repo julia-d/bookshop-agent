@@ -4,18 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.bookshop.support.agent.graph.step.HazelReply;
+import com.bookshop.support.agent.graph.step.SupportAssistantReply;
 import com.bookshop.support.approval.ProposedAction;
 
 class GraphEdgesTest {
 
     @Test
     void onlyAnActionWithATypeIsAProposal() {
-        assertThat(GraphEdges.proposes(new HazelReply("Hi", null))).isFalse();
-        assertThat(GraphEdges.proposes(new HazelReply("Hi", new ProposedAction(null, null, null, null, null, null))))
+        assertThat(GraphEdges.proposes(new SupportAssistantReply("Hi", null))).isFalse();
+        ProposedAction empty = new ProposedAction(null, null, null, null, null, null);
+        assertThat(GraphEdges.proposes(new SupportAssistantReply("Hi", empty)))
             .as("the empty action a small model sends for no action")
             .isFalse();
-        assertThat(GraphEdges.proposes(new HazelReply("Hi",
+        assertThat(GraphEdges.proposes(new SupportAssistantReply("Hi",
                 new ProposedAction("REFUND", "AA-1043", "Tiny Engineers", "DAMAGED", null, null))))
             .isTrue();
     }

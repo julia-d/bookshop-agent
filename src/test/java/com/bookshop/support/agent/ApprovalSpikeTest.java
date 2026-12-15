@@ -32,7 +32,7 @@ import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
 
 /**
- * Phase 3 spike (SPEC 8): pause a run for Sam, "restart" (build the agent again over the same
+ * Phase 3 spike (SPEC 8): pause a run for staff, "restart" (build the agent again over the same
  * session store and file checkpoints), resume, and check that session memory comes out right.
  * Plain objects, no Spring, the same shape as the real graph.
  */
@@ -52,7 +52,7 @@ class ApprovalSpikeTest {
         CheckpointStore store = new FileCheckpointStore(checkpoints.toFile());
         String session = "spike-" + sessionFirst;
 
-        // Before the restart: a normal turn, then a turn that pauses for Sam
+        // Before the restart: a normal turn, then a turn that pauses for staff
         ScriptedChatModel before = new ScriptedChatModel()
             .reply("{\"reply\":\"Hello Maya!\",\"action\":null}")
             .reply("{\"reply\":\"I'll ask Sam about a refund.\",\"action\":\"REFUND\"}");
@@ -66,21 +66,24 @@ class ApprovalSpikeTest {
         assertThat(describe(sessions.getActiveMessages(session)))
             .containsExactly("USER:Hi", "ASSISTANT:{\"reply\":\"Hello Maya!\",\"action\":null}");
 
-        // After the restart: a new model (Hazel's reply must not be asked for again) and a new agent
+        // After the restart: a new model (the support assistant's reply must not be asked for
+        // again) and a new agent
         ScriptedChatModel after = new ScriptedChatModel().reply("Good news: Sam approved your refund.");
         String output = agent(after, store, sessionFirst)
             .resumeResult(pause.getRunId(), new Decision(true, "Sorry about that"))
             .output();
 
         assertThat(output).isEqualTo("Good news: Sam approved your refund.");
-        // Hazel was not asked again: the only call after the restart is the follow-up
+        // The support assistant was not asked again: the only call after the restart is the
+        // follow-up
         assertThat(after.getPrompts()).hasSize(1);
         // The follow-up sees the whole chat, restored from the checkpoint, plus the private note
         assertThat(describe(after.lastPrompt().getInstructions())).containsExactly("USER:Hi",
                 "ASSISTANT:{\"reply\":\"Hello Maya!\",\"action\":null}", "USER:My book arrived torn.",
                 "ASSISTANT:{\"reply\":\"I'll ask Sam about a refund.\",\"action\":\"REFUND\"}",
                 "USER:[Shop system note] Sam approved the refund. Note: Sorry about that. Write the follow-up.");
-        // The session holds the whole turn once, without the note: Hazel's replies as raw JSON
+        // The session holds the whole turn once, without the note: the support assistant's replies
+        // as raw JSON
         assertThat(describe(sessions.getActiveMessages(session))).containsExactly("USER:Hi",
                 "ASSISTANT:{\"reply\":\"Hello Maya!\",\"action\":null}", "USER:My book arrived torn.",
                 "ASSISTANT:{\"reply\":\"I'll ask Sam about a refund.\",\"action\":\"REFUND\"}",
@@ -89,15 +92,17 @@ class ApprovalSpikeTest {
         assertThat(store.getLatestSnapshot(pause.getRunId())).isNull();
     }
 
-    /** The real graph's shape: Hazel → (proposal?) pause → follow-up (FORKED) → remember. */
+    /**
+     * The real graph's shape: support assistant → (proposal?) pause → follow-up (FORKED) → remember.
+     */
     private Agent<String, String> agent(ScriptedChatModel model, CheckpointStore store, boolean sessionFirst) {
-        ChatClientAgent<String, Reply> hazel = ChatClientAgent.builder(ChatClient.create(model))
+        ChatClientAgent<String, Reply> supportAssistant = ChatClientAgent.builder(ChatClient.create(model))
             .outputType(Reply.class)
             .build();
         ChatClientAgent<String, String> followUpAgent = ChatClientAgent.builder(ChatClient.create(model)).build();
 
-        Node<String, Reply> hazelNode = AgentNodes.subAgent("hazel", hazel);
-        Node<Reply, Decision> awaitSam = AgentNodes.interrupt("awaitSam", Reply.class, Decision.class,
+        Node<String, Reply> supportAssistantNode = AgentNodes.subAgent("supportAssistant", supportAssistant);
+        Node<Reply, Decision> awaitStaff = AgentNodes.interrupt("awaitStaff", Reply.class, Decision.class,
                 reply -> "approve " + reply.action() + "?");
         Node<String, String> followUp = AgentNodes.subAgent("followUp", followUpAgent,
                 ExecutionContextPropagation.FORKED);
@@ -106,10 +111,10 @@ class ApprovalSpikeTest {
         Graph<String, String> graph = Graph.builder()
             .inputType(String.class)
             .outputType(String.class)
-            .build(g -> g.edge(g.start, hazelNode)
-                .edge(hazelNode, g.end, reply -> reply.action() == null, Reply::reply)
-                .conditionalEdge(hazelNode, awaitSam, reply -> reply.action() != null)
-                .edge(awaitSam, followUp, null,
+            .build(g -> g.edge(g.start, supportAssistantNode)
+                .edge(supportAssistantNode, g.end, reply -> reply.action() == null, Reply::reply)
+                .conditionalEdge(supportAssistantNode, awaitStaff, reply -> reply.action() != null)
+                .edge(awaitStaff, followUp, null,
                         decision -> "[Shop system note] Sam " + (decision.approved() ? "approved" : "declined")
                                 + " the refund. Note: " + decision.note() + ". Write the follow-up.")
                 .edge(followUp, remember)

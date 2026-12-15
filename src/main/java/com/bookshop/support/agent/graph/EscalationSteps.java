@@ -32,8 +32,8 @@ import com.bookshop.support.transcript.TranscriptRepository;
 import com.bookshop.support.transcript.entity.TranscriptEntry;
 
 /**
- * The two graph steps before Hazel (SPEC 4.3, 6.1): triage every customer message, and open
- * the session's escalation the first time triage asks for it. Neither sits around the
+ * The two graph steps before the support assistant (SPEC 4.3, 6.1): triage every customer message,
+ * and open the session's escalation the first time triage asks for it. Neither sits around the
  * interrupt, so a resumed run never repeats them.
  */
 @Slf4j
@@ -101,17 +101,17 @@ class EscalationSteps {
     }
 
     /**
-     * Open the URGENT ticket, then write its summary in a separate model call (SPEC 4.3 order).
-     * A failed summary never stops the escalation. Hazel's calm-tone note follows from the
-     * ticket ({@link EscalationNoteAdvisor}).
-     * @return the customer message, for Hazel
+     * Open the URGENT ticket, then write its summary in a separate model call (SPEC 4.3 order). A
+     * failed summary never stops the escalation. The support assistant's calm-tone note follows
+     * from the ticket ({@link EscalationNoteAdvisor}).
+     * @return the customer message, for the support assistant
      */
     String escalate(TriageStep step, ExecutionContext ctx) {
         String sessionId = ctx.getRunId().sessionId();
         String customerId = sessions.customerOf(sessionId)
             .orElseThrow(() -> new IllegalStateException("This chat has no customer"));
         long id = escalations.createOnce(sessionId, customerId, step.triage());
-        // The message that escalated starts the thread, so Sam sees it even without a summary
+        // The message that escalated starts the thread, so staff see it even without a summary
         escalations.addMessage(id, Author.CUSTOMER, step.text());
         escalations.updateSummary(id, summarize(sessionId, customerId));
         return step.text();

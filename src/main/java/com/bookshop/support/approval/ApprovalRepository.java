@@ -97,8 +97,8 @@ public class ApprovalRepository {
     }
 
     /**
-     * Refund requests for one book of an order that are waiting for Sam or that he approved: each
-     * is for one copy. Filtered in Java, since the action is JSON (demo-sized table).
+     * Refund requests for one book of an order that are waiting for staff or that staff approved:
+     * each is for one copy. Filtered in Java, since the action is JSON (demo-sized table).
      */
     public long countOpenOrApprovedRefunds(String orderId, String bookId) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM approval_request WHERE status IN ('PENDING', 'APPROVED')")
@@ -112,7 +112,7 @@ public class ApprovalRepository {
     }
 
     /**
-     * Record Sam's decision, only if the request is still PENDING: the gate that makes deciding
+     * Record the staff decision, only if the request is still PENDING: the gate that makes deciding
      * idempotent.
      * @return whether this call decided it
      */

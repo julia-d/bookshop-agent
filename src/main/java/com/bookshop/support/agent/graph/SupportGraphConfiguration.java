@@ -22,7 +22,7 @@ import org.springframework.core.io.Resource;
 
 import com.bookshop.support.agent.graph.step.ApprovalPending;
 import com.bookshop.support.agent.graph.step.ApprovalTicket;
-import com.bookshop.support.agent.graph.step.HazelReply;
+import com.bookshop.support.agent.graph.step.SupportAssistantReply;
 import com.bookshop.support.agent.graph.step.TriageStep;
 import com.bookshop.support.agent.recording.ToolCallRecorder;
 import com.bookshop.support.approval.ActionExecutor;
@@ -36,12 +36,12 @@ import com.bookshop.support.session.ChatSessionRepository;
 
 /**
  * The support graph: the top-level agent that runs one customer message, and the checkpoints
- * that let a run paused for Sam survive a restart.
+ * that let a run paused for staff survive a restart.
  */
 @Configuration(proxyBeanMethods = false)
 class SupportGraphConfiguration {
 
-    /** Durable checkpoints: a run paused for Sam survives a restart (scene R). */
+    /** Durable checkpoints: a run paused for staff survives a restart (scene R). */
     @Bean
     CheckpointStore checkpointStore(CheckpointProperties checkpoints) {
         return new FileCheckpointStore(new File(checkpoints.directory()));
@@ -51,31 +51,34 @@ class SupportGraphConfiguration {
      * The top-level agent: one run per customer message, one session per chat (SPEC 6.1).
      *
      * <pre>
-     * start → triage ─[no new escalation]─────────→ hazel
+     * start → triage ─[no new escalation]─────────→ supportAssistant
      *            └─[new escalation]→ escalate ────↗
      *
-     * hazel ─[no action]──────────────────────────────────────────────────→ end
-     *   └─[action]→ validate ─[rejected]→ explain ────────────────────────┐
-     *                  └─[valid]→ requestApproval → awaitSam → execute → followUp ─┴→ remember → end
+     * supportAssistant ─[no action]─────────────────────────────────────────────────────→ end
+     *   └─[action]→ validate ─[rejected]→ explain ───────────────────────────────────┐
+     *                  └─[valid]→ requestApproval → awaitStaff → execute → followUp ─┴→ remember → end
      * </pre>
      *
      * Triage (decision model) runs on every message; the first escalation opens the session's
-     * ticket and writes its summary before Hazel answers (SPEC 4.3, 6.1).
+     * ticket and writes its summary before the support assistant answers (SPEC 4.3, 6.1).
      *
-     * Hazel runs DELEGATED: she starts from the session's conversation, and only the customer
-     * message and her reply go back to it. The follow-up runs FORKED: Hazel sees the whole chat,
-     * but the shop note stays private, and {@code remember} adds only her text. Edge conditions
-     * and transformers are pure, since a resumed run follows its edges again; the steps around
-     * the pause are idempotent. Session and checkpoint features can only be enabled here.
+     * The support assistant runs DELEGATED: it starts from the session's conversation, and only the
+     * customer message and its reply go back to it. The follow-up runs FORKED: the support
+     * assistant sees the whole chat, but the shop note stays private, and {@code remember} adds
+     * only its text. Edge conditions and transformers are pure, since a resumed run follows its
+     * edges again; the steps around the pause are idempotent. Session and checkpoint features can
+     * only be enabled here.
      */
     @Bean
-    GraphAgent<String, String> supportAgent(ChatClientAgent<String, HazelReply> hazel, ChatClient.Builder builder,
-            @Value("classpath:prompts/hazel-system.txt") Resource systemPrompt, ToolCallRecorder toolCallRecorder,
+    GraphAgent<String, String> supportAgent(ChatClientAgent<String, SupportAssistantReply> supportAssistant,
+            ChatClient.Builder builder,
+            @Value("classpath:prompts/support-assistant-system.txt") Resource systemPrompt,
+            ToolCallRecorder toolCallRecorder,
             SessionFeature sessionFeature, CheckpointStore checkpointStore, ActionValidator validator,
             ApprovalRepository approvals, ActionExecutor executor, ChatSessionRepository sessions,
             EscalationSteps escalationSteps, EscalationRepository escalations) {
-        ChatClientAgent<String, String> followUpAgent = HazelAgentConfiguration.hazelFollowUp(builder, systemPrompt,
-                escalations);
+        ChatClientAgent<String, String> followUpAgent =
+                SupportAssistantAgentConfiguration.supportAssistantFollowUp(builder, systemPrompt, escalations);
 
         Node<String, TriageStep> triage = AgentNodes.builder("triage")
             .inputType(String.class)
@@ -87,9 +90,10 @@ class SupportGraphConfiguration {
             .outputType(String.class)
             .action(escalationSteps::escalate)
             .build();
-        Node<String, HazelReply> hazelNode = AgentNodes.subAgent("hazel", hazel);
-        Node<HazelReply, Validation> validate = AgentNodes.builder("validate")
-            .inputType(HazelReply.class)
+        Node<String, SupportAssistantReply> supportAssistantNode =
+                AgentNodes.subAgent("supportAssistant", supportAssistant);
+        Node<SupportAssistantReply, Validation> validate = AgentNodes.builder("validate")
+            .inputType(SupportAssistantReply.class)
             .outputType(Validation.class)
             .action((reply, ctx) -> validator.validate(reply.action(), customerOf(ctx, sessions)))
             .build();
@@ -99,7 +103,7 @@ class SupportGraphConfiguration {
             .action((validation, ctx) -> new ApprovalTicket(approvals.createOnce(ctx.getRunId().sessionId(),
                     customerOf(ctx, sessions), ctx.getRunId().runId(), validation.action())))
             .build();
-        Node<ApprovalTicket, StaffDecision> awaitSam = AgentNodes.interrupt("awaitSam", ApprovalTicket.class,
+        Node<ApprovalTicket, StaffDecision> awaitStaff = AgentNodes.interrupt("awaitStaff", ApprovalTicket.class,
                 StaffDecision.class, ticket -> new ApprovalPending(ticket.approvalId()));
         Node<StaffDecision, ActionOutcome> execute = AgentNodes.builder("execute")
             .inputType(StaffDecision.class)
@@ -117,15 +121,15 @@ class SupportGraphConfiguration {
             .outputType(String.class)
             .build(g -> g.edge(g.start, triage)
                 .conditionalEdge(triage, escalate, TriageStep::newEscalation)
-                .edge(triage, hazelNode, step -> !step.newEscalation(), TriageStep::text)
-                .edge(escalate, hazelNode)
-                .edge(hazelNode, g.end, reply -> !GraphEdges.proposes(reply), HazelReply::reply)
-                .conditionalEdge(hazelNode, validate, GraphEdges::proposes)
+                .edge(triage, supportAssistantNode, step -> !step.newEscalation(), TriageStep::text)
+                .edge(escalate, supportAssistantNode)
+                .edge(supportAssistantNode, g.end, reply -> !GraphEdges.proposes(reply), SupportAssistantReply::reply)
+                .conditionalEdge(supportAssistantNode, validate, GraphEdges::proposes)
                 .edge(validate, explain, validation -> !validation.passed(),
                         validation -> GraphEdges.explainNote(validation.rejection()))
                 .conditionalEdge(validate, requestApproval, Validation::passed)
-                .edge(requestApproval, awaitSam)
-                .edge(awaitSam, execute)
+                .edge(requestApproval, awaitStaff)
+                .edge(awaitStaff, execute)
                 .transformingEdge(execute, followUp, outcome -> GraphEdges.followUpNote(outcome.note()))
                 .transformingEdge(followUp, remember, GraphEdges::plainText)
                 .transformingEdge(explain, remember, GraphEdges::plainText)

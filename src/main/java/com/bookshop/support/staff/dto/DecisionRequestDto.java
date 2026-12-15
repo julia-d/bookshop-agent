@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Sam's decision on an approval request.
+ * The staff decision on an approval request.
  */
 public record DecisionRequestDto(@NotNull Boolean approve, @Size(max = 1000) @Nullable String note) {
 }

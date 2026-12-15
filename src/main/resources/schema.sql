@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS escalation (
 CREATE TABLE IF NOT EXISTS transcript (
     id            BIGINT AUTO_INCREMENT PRIMARY KEY,
     session_id    VARCHAR(64) NOT NULL,
-    author        VARCHAR(16) NOT NULL CHECK (author IN ('CUSTOMER', 'HAZEL', 'STAFF', 'SYSTEM')),
+    author        VARCHAR(20) NOT NULL CHECK (author IN ('CUSTOMER', 'SUPPORT_ASSISTANT', 'STAFF', 'SYSTEM')),
     text          CLOB        NOT NULL,
     metadata_json CLOB,
     created_at    TIMESTAMP   NOT NULL
@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS chat_session (
 -- At most one escalation per session (SPEC 4.3), even if the step that creates it runs again.
 CREATE UNIQUE INDEX IF NOT EXISTS escalation_session_idx ON escalation (session_id);
 
--- The thread of an open ticket: later customer messages and Sam's replies.
+-- The thread of an open ticket: later customer messages and staff replies.
 CREATE TABLE IF NOT EXISTS escalation_message (
     id            BIGINT AUTO_INCREMENT PRIMARY KEY,
     escalation_id BIGINT      NOT NULL REFERENCES escalation (id),

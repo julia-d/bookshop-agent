@@ -8,7 +8,7 @@ import com.bookshop.support.shop.OrderRepository;
 import com.bookshop.support.shop.entity.OrderDetail;
 
 /**
- * Carries out an approved action, deterministically, after Sam's decision (SPEC 4.2). Never
+ * Carries out an approved action, deterministically, after the staff decision (SPEC 4.2). Never
  * called by the model. Idempotent: the step that calls it runs again if the app stops before
  * the next checkpoint, so running it twice changes nothing more.
  */

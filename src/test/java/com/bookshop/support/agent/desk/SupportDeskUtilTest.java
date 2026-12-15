@@ -38,11 +38,11 @@ class SupportDeskUtilTest {
         assertThat(SupportDeskUtil.describe(new IllegalStateException()))
             .isEqualTo("an unexpected error");
         assertThat(SupportDeskUtil.describe(new ToolLimitGuardAdvisor.ToolCallLimitReachedException("limit")))
-            .isEqualTo("Hazel reached the tool call limit");
+            .isEqualTo("the support assistant reached the tool call limit");
         assertThat(SupportDeskUtil.describe(new EmptyAnswerException()))
-            .isEqualTo("Hazel's answer was empty or couldn't be read");
+            .isEqualTo("the support assistant's answer was empty or couldn't be read");
         assertThat(SupportDeskUtil.describe(new RuntimeException(new tools.jackson.core.exc.StreamReadException(null, "Unexpected character"))))
-            .isEqualTo("Hazel's answer was empty or couldn't be read");
+            .isEqualTo("the support assistant's answer was empty or couldn't be read");
         assertThat(SupportDeskUtil.describe(new IllegalStateException("run failed",
                 new ResourceAccessException("I/O error on POST request for \"http://ollama:11434/api/chat\"",
                         new SocketTimeoutException("Read timed out")))))

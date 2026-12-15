@@ -3,8 +3,8 @@ package com.bookshop.support.approval;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The action Hazel proposes in her reply (SPEC 4.2): plain strings, so a small model can fill
- * them in; {@link ActionValidator} normalises and checks them.
+ * The action the support assistant proposes in its reply (SPEC 4.2): plain strings, so a small
+ * model can fill them in; {@link ActionValidator} normalises and checks them.
  *
  * @param type {@code REFUND} or {@code ORDER_CHANGE}
  * @param orderId like {@code AA-1043}

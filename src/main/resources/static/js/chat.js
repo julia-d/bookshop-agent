@@ -1,5 +1,5 @@
-// The customer chat (SPEC 6.9): one session per chat, polled every 2 s so Hazel's follow-up and
-// Sam's replies appear without a reload.
+// The customer chat (SPEC 6.9): one session per chat, polled every 2 s so the support assistant's
+// follow-up and staff replies appear without a reload.
 
 const STORAGE_KEY = 'bookshop.chat';
 const POLL_MS = 2000;
@@ -100,7 +100,7 @@ function renderTranscript(chat) {
 
   const nodes = items.map((item) => item.node);
   if (state.sending) {
-    nodes.push(el('div', { className: 'bubble hazel typing' }, 'Hazel is looking into it…'));
+    nodes.push(el('div', { className: 'bubble support_assistant typing' }, 'Hazel is looking into it…'));
   }
   if (nodes.length === 0) {
     nodes.push(el('p', { className: 'empty' },
@@ -111,7 +111,11 @@ function renderTranscript(chat) {
 }
 
 function bubble(entry) {
-  const who = { CUSTOMER: customerName(state.customerId), HAZEL: 'Hazel', STAFF: 'Sam (shop manager)' }[entry.author];
+  const who = {
+    CUSTOMER: customerName(state.customerId),
+    SUPPORT_ASSISTANT: 'Hazel',
+    STAFF: 'Sam (shop manager)',
+  }[entry.author];
   return el('div', { className: `bubble ${entry.author.toLowerCase()}` },
     el('span', { className: 'who' }, `${who} · ${timeOf(entry.createdAt)}`),
     entry.text);
@@ -130,8 +134,12 @@ function renderBehindTheScenes(chat) {
       chat.awaitingApproval ? el('span', { className: 'chip' }, 'awaiting approval') : null),
   );
 
-  const hazelTurns = chat.transcript.filter((entry) => entry.author === 'HAZEL' && entry.metadata).reverse();
-  ui.turns.replaceChildren(...(hazelTurns.length === 0 ? ['No turns yet.'] : hazelTurns.map(turnDetails)));
+  const supportAssistantTurns = chat.transcript
+    .filter((entry) => entry.author === 'SUPPORT_ASSISTANT' && entry.metadata)
+    .reverse();
+  ui.turns.replaceChildren(...(supportAssistantTurns.length === 0
+    ? ['No turns yet.']
+    : supportAssistantTurns.map(turnDetails)));
 
   const notes = chat.transcript.filter((entry) => entry.author === 'SYSTEM');
   ui.systemNotes.replaceChildren(...(notes.length === 0

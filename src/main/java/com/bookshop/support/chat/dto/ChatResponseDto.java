@@ -8,7 +8,8 @@ import com.bookshop.support.agent.recording.ToolCallRecord;
 import com.bookshop.support.escalation.TriageResult;
 
 /**
- * The answer to a customer message: Hazel's reply and what happened behind the scenes (SPEC 6.8).
+ * The answer to a customer message: the support assistant's reply and what happened behind the
+ * scenes (SPEC 6.8).
  */
 public record ChatResponseDto(boolean awaitingApproval, boolean escalated, List<ChatMessageDto> messages,
         @Nullable TriageResult triage, List<ToolCallRecord> toolCalls) {

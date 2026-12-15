@@ -13,15 +13,15 @@ import com.bookshop.support.shop.entity.OrderDetail;
 import com.bookshop.support.shop.entity.OrderLine;
 
 /**
- * The deterministic check every proposed action passes before Sam sees it (SPEC 4.2). A
- * rejection says why, in words Hazel can pass on to the customer.
+ * The deterministic check every proposed action passes before staff see it (SPEC 4.2). A
+ * rejection says why, in words the support assistant can pass on to the customer.
  */
 @Component
 public class ActionValidator {
 
     static final Set<String> REASONS = Set.of("DAMAGED", "NOT_RECEIVED", "WRONG_ITEM");
 
-    /** {@code customer_order.address} is VARCHAR(300): fail here, not after Sam approved. */
+    /** {@code customer_order.address} is VARCHAR(300): fail here, not after staff approved. */
     static final int MAX_ADDRESS_LENGTH = 300;
 
     private final OrderRepository orders;

@@ -6,7 +6,7 @@ package com.bookshop.support.agent.desk;
 class EmptyAnswerException extends IllegalStateException {
 
     EmptyAnswerException() {
-        super("Hazel's answer had no text");
+        super("The support assistant's answer had no text");
     }
 
 }
