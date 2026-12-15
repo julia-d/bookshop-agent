@@ -9,7 +9,9 @@ spring:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         # qwen3:4b didn't fit the Docker memory on the dev laptop (swapped, timed out).
-        model: ${BOOKSHOP_CHAT_MODEL:qwen3:1.7b}
+        # qwen3.5:2b replaced qwen3:1.7b: about the same memory (2.5 GB in Ollama), about 6
+        # tokens/s instead of 3.7, shorter thinking, and it picked the right scene 1 tools.
+        model: ${BOOKSHOP_CHAT_MODEL:qwen3.5:2b}
         temperature: 0.2
         # Keep thinking on: with think=false qwen3:1.7b answers "let me check" and skips the
         # tool call. Ollama returns the reasoning separately, so the reply stays clean.
