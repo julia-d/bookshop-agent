@@ -13,15 +13,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /**
- * Triage on the real decision model ({@code ./mvnw -q verify -Pollama}) over the demo
- * conversation (SPEC 5): only scene 4 may escalate. Each line is assessed with the six messages
- * before it, as {@code EscalationSteps.triage} does; Hazel's replies are short stand-ins.
+ * Triage on the real decision model ({@code ./mvnw -q verify -Pollama}) over the demo conversation
+ * (SPEC 5): only scene 4 may escalate. Each line is assessed with the six messages before it, as
+ * {@code EscalationSteps.triage} does; the support assistant's replies are short stand-ins.
  */
 @Tag("ollama")
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:calibration;DB_CLOSE_DELAY=-1")
 class TriageCalibrationIT {
 
-    record Line(String label, String customer, String hazel, boolean escalates) {
+    record Line(String label, String customer, String supportAssistant, boolean escalates) {
     }
 
     static final List<Line> DEMO = List.of(
@@ -66,8 +66,8 @@ class TriageCalibrationIT {
                     percent(result.repeatedProbability()), result.topic(), result.escalate(), result.reason(),
                     millis));
             softly.assertThat(result.escalate()).as(line.label() + ": " + result).isEqualTo(line.escalates());
-            if (!line.hazel().isEmpty()) {
-                conversation.add(new AssistantMessage(line.hazel()));
+            if (!line.supportAssistant().isEmpty()) {
+                conversation.add(new AssistantMessage(line.supportAssistant()));
             }
         }
         System.out.println(table);

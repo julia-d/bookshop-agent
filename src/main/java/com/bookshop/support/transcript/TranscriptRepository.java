@@ -15,8 +15,8 @@ import tools.jackson.databind.json.JsonMapper;
 import com.bookshop.support.transcript.entity.TranscriptEntry;
 
 /**
- * The chat transcript (SPEC 6.7): what the UI shows. Hazel's own memory is the session
- * log, kept by the {@code SessionFeature}.
+ * The chat transcript (SPEC 6.7): what the UI shows. The support assistant's own memory is the
+ * session log, kept by the {@code SessionFeature}.
  */
 @Repository
 public class TranscriptRepository {
@@ -47,13 +47,13 @@ public class TranscriptRepository {
     }
 
     /**
-     * The last {@code limit} conversation entries (customer, Hazel and Sam; no system rows),
-     * oldest first.
+     * The last {@code limit} conversation entries (customer, support assistant and staff; no system
+     * rows), oldest first.
      */
     public List<TranscriptEntry> recent(String sessionId, int limit) {
         List<TranscriptEntry> newestFirst = jdbc.sql("""
                 SELECT id, author, text, metadata_json, created_at FROM transcript
-                WHERE session_id = :sessionId AND author IN ('CUSTOMER', 'HAZEL', 'STAFF')
+                WHERE session_id = :sessionId AND author IN ('CUSTOMER', 'SUPPORT_ASSISTANT', 'STAFF')
                 ORDER BY id DESC LIMIT :limit
                 """)
             .param("sessionId", sessionId)

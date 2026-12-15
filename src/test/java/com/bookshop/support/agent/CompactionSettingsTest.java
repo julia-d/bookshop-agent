@@ -1,7 +1,7 @@
 package com.bookshop.support.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 
 import java.util.List;
 

@@ -1,7 +1,7 @@
 package com.bookshop.support.agent.graph;
 
-import static com.bookshop.support.testing.HazelScript.proposesRefund;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesRefund;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -45,7 +45,8 @@ import com.bookshop.support.transcript.entity.TranscriptEntry;
 
 /**
  * Triage and escalation through the whole agent run (SPEC 4.3, scene 4): once per session, a
- * summary in its own model call, the calm-tone note, and Sam's reply in Hazel's next prompt.
+ * summary in its own model call, the calm-tone note, and the staff reply in the support assistant's
+ * next prompt.
  */
 @OfflineSpringBootTest
 @DirtiesContext
@@ -89,7 +90,7 @@ class EscalationFlowTest {
     }
 
     @Test
-    void anAngryMessageOpensOneUrgentTicketWithASummaryAndHazelTurnsCalm() {
+    void anAngryMessageOpensOneUrgentTicketWithASummaryAndTheSupportAssistantTurnsCalm() {
         triageAnswers(TriageScript.angry());
         chatModel.replyWhen(SUMMARY_PROMPT, SUMMARY).reply(says("I'm so sorry. Sam, our shop manager, has your case."));
 
@@ -106,11 +107,14 @@ class EscalationFlowTest {
         assertThat(ticket.customerId()).isEqualTo("maya");
         assertThat(ticket.summary()).isEqualTo(SUMMARY);
         assertThat(ticket.triage()).isEqualTo(turn.triage());
-        // The summary call saw the conversation; Hazel's call has the escalation note
+        // The summary call saw the conversation; the support assistant's call has the escalation
+        // note
         assertThat(promptContaining(SUMMARY_PROMPT).getContents()).contains("Maya Chen", "THIRD time");
         assertThat(systemText(chatModel.lastPrompt())).contains("You are Hazel Finch", EscalationNoteAdvisor.NOTE);
-        // The triage result is on Hazel's transcript row for the behind-the-scenes panel
-        assertThat(lastHazelRow("esc-angry").metadata().get("triage").get("reason").asString()).isEqualTo("angry");
+        // The triage result is on the support assistant's transcript row for the behind-the-scenes
+        // panel
+        assertThat(lastSupportAssistantRow("esc-angry").metadata().get("triage").get("reason").asString())
+            .isEqualTo("angry");
     }
 
     @Test
@@ -169,11 +173,11 @@ class EscalationFlowTest {
     }
 
     /**
-     * Why Sam's replies stay out of session memory: a reply while a run waits for approval must
-     * not cost the paused turn its customer message, and the follow-up still knows what Sam said.
+     * Why staff replies stay out of session memory: a reply while a run waits for approval must
+     * not cost the paused turn its customer message, and the follow-up still knows what staff said.
      */
     @Test
-    void samRepliesWhileARefundWaitsAndTheResumedRunKeepsTheTurn() {
+    void staffReplyWhileARefundWaitsAndTheResumedRunKeepsTheTurn() {
         triageAnswers(TriageScript.angry());
         chatModel.replyWhen(SUMMARY_PROMPT, SUMMARY).reply(says("Sam has your case."));
         supportDesk.handle("esc-approval", "maya", "Third time asking about my orders!");
@@ -196,24 +200,24 @@ class EscalationFlowTest {
     }
 
     @Test
-    void samsReplyShowsInTheChatAndHazelHasItOnHerNextTurn() {
+    void aStaffReplyShowsInTheChatAndTheSupportAssistantHasItOnItsNextTurn() {
         triageAnswers(TriageScript.angry());
         chatModel.replyWhen(SUMMARY_PROMPT, SUMMARY).reply(says("Sam has your case."));
-        supportDesk.handle("esc-sam", "maya", "Third time asking about AA-1042!");
-        long id = escalations.findBySession("esc-sam").orElseThrow().id();
+        supportDesk.handle("esc-staff", "maya", "Third time asking about AA-1042!");
+        long id = escalations.findBySession("esc-staff").orElseThrow().id();
 
         staffReplies.reply(id, "So sorry, Maya. Your order ships today with express delivery.", "SORRY-10");
 
-        TranscriptEntry samRow = transcript.list("esc-sam").getLast();
-        assertThat(samRow.author()).isEqualTo(Author.STAFF);
-        assertThat(samRow.text()).isEqualTo("So sorry, Maya. Your order ships today with express delivery.\n"
+        TranscriptEntry staffRow = transcript.list("esc-staff").getLast();
+        assertThat(staffRow.author()).isEqualTo(Author.STAFF);
+        assertThat(staffRow.text()).isEqualTo("So sorry, Maya. Your order ships today with express delivery.\n"
                 + "Voucher code: SORRY-10");
         assertThat(escalations.messages(id)).extracting(EscalationMessage::author)
             .containsExactly(Author.CUSTOMER, Author.STAFF);
 
         triageAnswers(TriageScript.calm());
         chatModel.reply(says("I'm glad Sam could sort it out."));
-        ChatTurn next = supportDesk.handle("esc-sam", "maya", "Thanks, that helps.");
+        ChatTurn next = supportDesk.handle("esc-staff", "maya", "Thanks, that helps.");
 
         assertThat(next.triage().escalate()).isFalse();
         assertThat(next.escalated()).as("the chat stays escalated").isTrue();
@@ -236,7 +240,7 @@ class EscalationFlowTest {
     }
 
     @Test
-    void aFailedSummaryStillEscalatesAndHazelStillAnswers() {
+    void aFailedSummaryStillEscalatesAndTheSupportAssistantStillAnswers() {
         triageAnswers(TriageScript.angry());
         chatModel.replyWhen(SUMMARY_PROMPT, () -> {
             throw new IllegalStateException("model down");
@@ -250,7 +254,7 @@ class EscalationFlowTest {
     }
 
     @Test
-    void aFailingDecisionModelNeverBlocksHazel() {
+    void aFailingDecisionModelNeverBlocksTheSupportAssistant() {
         when(decisionModel.call(any(DecisionInput.class), anyMap())).thenThrow(new IllegalStateException("down"));
         chatModel.reply(says("Standard shipping takes 3 to 5 business days."));
 
@@ -284,9 +288,9 @@ class EscalationFlowTest {
         return system.getFirst().getText();
     }
 
-    private TranscriptEntry lastHazelRow(String sessionId) {
+    private TranscriptEntry lastSupportAssistantRow(String sessionId) {
         return transcript.list(sessionId).reversed().stream()
-            .filter(entry -> entry.author() == Author.HAZEL)
+            .filter(entry -> entry.author() == Author.SUPPORT_ASSISTANT)
             .findFirst()
             .orElseThrow();
     }

@@ -22,8 +22,8 @@ import com.bookshop.support.session.SessionMemoryInspector;
 import com.bookshop.support.transcript.TranscriptRepository;
 
 /**
- * The customer chat API: post a message and get Hazel's reply and her tool calls; read the
- * chat back with its memory stats. Invalid input is a 400 from Spring's method validation.
+ * The customer chat API: post a message and get the support assistant's reply and its tool calls;
+ * read the chat back with its memory stats. Invalid input is a 400 from Spring's method validation.
  */
 @RestController
 @RequestMapping("/api/chat")
@@ -59,7 +59,7 @@ class SupportChatController {
             @RequestBody @Valid ChatRequestDto request) {
         ChatTurn turn = supportDesk.handle(sessionId, request.customerId(), request.text());
         return new ChatResponseDto(turn.awaitingApproval(), turn.escalated(),
-                List.of(new ChatMessageDto("HAZEL", turn.reply())), turn.triage(), turn.toolCalls());
+                List.of(new ChatMessageDto("SUPPORT_ASSISTANT", turn.reply())), turn.triage(), turn.toolCalls());
     }
 
 }

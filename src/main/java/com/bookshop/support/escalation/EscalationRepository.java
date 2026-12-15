@@ -87,7 +87,8 @@ public class EscalationRepository {
     }
 
     public void addMessage(long escalationId, Author author, String text) {
-        Assert.isTrue(author == Author.CUSTOMER || author == Author.STAFF, "A ticket message is from the customer or Sam");
+        Assert.isTrue(author == Author.CUSTOMER || author == Author.STAFF,
+                "A ticket message is from the customer or staff");
         jdbc.sql("""
                 INSERT INTO escalation_message (escalation_id, author, text, created_at)
                 VALUES (:escalationId, :author, :text, :now)

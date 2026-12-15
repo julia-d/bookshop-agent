@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A validated action, resolved against the shop data: what Sam approves and the app carries out.
+ * A validated action, resolved against the shop data: what staff approve and the app carries out.
  * Stored as JSON on the approval row.
  */
 public record ApprovalAction(Type type, String orderId, @Nullable String bookId, @Nullable String bookTitle,
@@ -31,7 +31,7 @@ public record ApprovalAction(Type type, String orderId, @Nullable String bookId,
         return new ApprovalAction(Type.ORDER_CHANGE, orderId, null, null, null, null, change, newAddress);
     }
 
-    /** One line for Sam and for Hazel's notes. */
+    /** One line for staff and for the support assistant's notes. */
     public String describe() {
         return switch (type) {
             case REFUND -> "refund of one copy of " + bookTitle + " (" + amount + ") from order " + orderId

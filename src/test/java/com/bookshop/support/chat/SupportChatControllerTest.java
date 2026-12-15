@@ -1,7 +1,7 @@
 package com.bookshop.support.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -30,7 +30,7 @@ class SupportChatControllerTest {
     ScriptedChatModel chatModel;
 
     @Test
-    void postReturnsHazelsReplyAndHerToolCalls() {
+    void postReturnsTheSupportAssistantReplyAndItsToolCalls() {
         chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders."));
 
         assertThat(mvc.post()
@@ -39,7 +39,7 @@ class SupportChatControllerTest {
             .content("{\"customerId\":\"maya\",\"text\":\"What did I order?\"}"))
             .hasStatusOk()
             .bodyJson()
-            .hasPathSatisfying("$.messages[0].author", author -> assertThat(author).isEqualTo("HAZEL"))
+            .hasPathSatisfying("$.messages[0].author", author -> assertThat(author).isEqualTo("SUPPORT_ASSISTANT"))
             .hasPathSatisfying("$.messages[0].text", text -> assertThat(text).isEqualTo("You have two orders."))
             .hasPathSatisfying("$.toolCalls[0].name", name -> assertThat(name).isEqualTo("findOrders"))
             .hasPathSatisfying("$.awaitingApproval", value -> assertThat(value).isEqualTo(false))
@@ -99,7 +99,7 @@ class SupportChatControllerTest {
         assertThat(mvc.get().uri("/api/chat/http-get")).hasStatusOk()
             .bodyJson()
             .hasPathSatisfying("$.transcript[*].author", authors -> assertThat(authors).asList()
-                .containsExactly("CUSTOMER", "HAZEL"))
+                .containsExactly("CUSTOMER", "SUPPORT_ASSISTANT"))
             .hasPathSatisfying("$.transcript[1].text", text -> assertThat(text).isEqualTo("Hello Maya, how can I help?"))
             .hasPathSatisfying("$.memory.eventCount", count -> assertThat(count).isEqualTo(2))
             .hasPathSatisfying("$.memory.compactions", compactions -> assertThat(compactions).asList().isEmpty())
@@ -116,7 +116,7 @@ class SupportChatControllerTest {
     }
 
     @Test
-    void aMessageWhileHazelIsAnsweringIsAConflict() throws Exception {
+    void aMessageWhileTheSupportAssistantIsAnsweringIsAConflict() throws Exception {
         CountDownLatch modelCalled = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         chatModel.replyWhen("Please hold on", () -> {

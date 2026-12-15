@@ -25,14 +25,14 @@ import com.bookshop.support.shop.dto.TrackingDto;
 import com.bookshop.support.testing.OfflineSpringBootTest;
 
 /**
- * Hazel's tools, called directly with the tool context a run gives them: the customer comes
- * from the session id of the run, never from the model.
+ * The support assistant's tools, called directly with the tool context a run gives them: the
+ * customer comes from the session id of the run, never from the model.
  */
 @OfflineSpringBootTest
-class HazelToolsTest {
+class SupportAssistantToolsTest {
 
     @Autowired
-    HazelTools tools;
+    SupportAssistantTools tools;
 
     @Autowired
     ChatSessionRepository sessions;
@@ -90,9 +90,9 @@ class HazelToolsTest {
         for (String missing : new String[] { null, "", "  ", "#" }) {
             assertThatIllegalArgumentException()
                 .isThrownBy(() -> tools.trackShipment(missing, toolContext("tools-maya")))
-                .withMessage(HazelTools.MISSING_ORDER_ID);
+                .withMessage(SupportAssistantTools.MISSING_ORDER_ID);
         }
-        assertThat(HazelTools.MISSING_ORDER_ID).as("no real order id in the message")
+        assertThat(SupportAssistantTools.MISSING_ORDER_ID).as("no real order id in the message")
             .doesNotContainPattern("AA-\\d*[1-9]\\d*");
     }
 

@@ -6,14 +6,15 @@ import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Hazel's structured answers ({@code HazelReply}) as the model writes them, for scripting the
- * {@code ScriptedChatModel}. Her follow-ups after Sam's decision are plain text.
+ * The support assistant's structured answers ({@code SupportAssistantReply}) as the model writes
+ * them, for scripting the {@code ScriptedChatModel}. Its follow-ups after the staff decision are
+ * plain text.
  */
-public final class HazelScript {
+public final class SupportAssistantScript {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private HazelScript() {
+    private SupportAssistantScript() {
     }
 
     /** A reply without a proposed action. */

@@ -6,7 +6,7 @@ import org.springframework.util.Assert;
 
 /**
  * Session memory (SPEC 6.4, {@code bookshop.session.*}): once {@code compactionTurns} turns are
- * reached, keep only the last {@code keepLastTurns} in Hazel's window.
+ * reached, keep only the last {@code keepLastTurns} in the support assistant's window.
  */
 @ConfigurationProperties("bookshop.session")
 public record SessionMemoryProperties(@DefaultValue("8") int compactionTurns, @DefaultValue("4") int keepLastTurns) {

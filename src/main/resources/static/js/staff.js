@@ -1,4 +1,4 @@
-// Sam's staff page (SPEC 6.9): approvals and escalations, polled every 3 s. What Sam is typing
+// The staff page (SPEC 6.9): approvals and escalations, polled every 3 s. What staff are typing
 // survives the re-render: drafts are kept per card, and the page only re-renders on new data.
 
 const POLL_MS = 3000;
@@ -37,7 +37,7 @@ function render(force = false) {
   const signature = JSON.stringify([state.approvals, state.escalations, [...state.busy]]);
   if (!force && signature === state.rendered) return;
   state.rendered = signature;
-  // Keep focus and cursor in the field Sam is typing in across the rebuild
+  // Keep focus and cursor in the field staff are typing in across the rebuild
   const focused = document.activeElement?.dataset?.draft;
   const cursor = focused ? document.activeElement.selectionStart : null;
   renderApprovals();
@@ -51,7 +51,7 @@ function render(force = false) {
   }
 }
 
-/** A text input bound to a draft, so a re-render keeps what Sam typed. */
+/** A text input bound to a draft, so a re-render keeps what staff typed. */
 function draftInput(key, placeholder, maxlength) {
   const input = el('input', { type: 'text', placeholder, maxlength, value: state.drafts[key] ?? '', 'data-draft': key });
   input.addEventListener('input', () => { state.drafts[key] = input.value; });

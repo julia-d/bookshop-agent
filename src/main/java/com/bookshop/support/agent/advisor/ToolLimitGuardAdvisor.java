@@ -13,10 +13,10 @@ import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import reactor.core.publisher.Flux;
 
 /**
- * Turns a broken tool call limit into a failed run. With {@code on-limit-exceeded: throw},
- * {@link ToolCallingAdvisor} ends the tool loop and returns the limit message as the model's
- * reply (finish reason {@value ToolCallLimitExceededException#FINISH_REASON}). Without this
- * guard the customer would read that message as Hazel's answer, and it would be stored in her
+ * Turns a broken tool call limit into a failed run. With {@code on-limit-exceeded: throw}, {@link
+ * ToolCallingAdvisor} ends the tool loop and returns the limit message as the model's reply (finish
+ * reason {@value ToolCallLimitExceededException#FINISH_REASON}). Without this guard the customer
+ * would read that message as the support assistant's answer, and it would be stored in its
  * conversation. Runs outside the tool loop, so it sees the response the loop ends with.
  */
 public class ToolLimitGuardAdvisor implements CallAdvisor, StreamAdvisor {
@@ -54,7 +54,9 @@ public class ToolLimitGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return ORDER;
     }
 
-    /** Hazel asked for more tool calls than SPEC 6.2 allows in one customer message. */
+    /**
+     * The support assistant asked for more tool calls than SPEC 6.2 allows in one customer message.
+     */
     public static class ToolCallLimitReachedException extends RuntimeException {
 
         public ToolCallLimitReachedException(String message) {

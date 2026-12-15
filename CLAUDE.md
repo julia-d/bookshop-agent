@@ -33,8 +33,8 @@ its Definition of Done.
   (session id first) with a new run id. One run per message, one session per chat.
 - `SessionFeature` (with 2.1 compaction) and `CheckpointFeature(FileCheckpointStore)` go on the
   top-level agent only. Subagents can't have them.
-- Hazel is a `ChatClientAgent` subagent (default DELEGATED propagation). Never add
-  `SessionAdvisors` to her `ChatClient`: `SessionFeature` already stores the conversation,
+- The support assistant is a `ChatClientAgent` subagent (default DELEGATED propagation). Never add
+  `SessionAdvisors` to its `ChatClient`: `SessionFeature` already stores the conversation,
   and both together would store every message twice.
 - Staff approval is an `AgentNodes.interrupt` node, resumed with
   `resumeResult(runIdentification, staffDecision)`. Don't use `@Tool(requiresConfirmation = true)`
@@ -64,10 +64,10 @@ its Definition of Done.
 
 # Gotchas
 - `result(..)` throws `InteractionRequiredException` at an interrupt. Catch it and save its run id
-  on the approval row so Sam's decision can resume the right run.
+  on the approval row so the staff decision can resume the right run.
 - Lock the chat while a run is interrupted. `SessionFeature` appends only when a run completes,
   and a second run on the same session conflicts with it.
 - Checkpoints live in `./data/checkpoints`; Docker Compose needs a volume for it, or restarts
   lose pending approvals.
-- Small local models drift with many tools and big output types: keep Hazel's tools to the SPEC
-  list and her output records tiny.
+- Small local models drift with many tools and big output types: keep the support assistant's
+  tools to the SPEC list and its output records tiny.

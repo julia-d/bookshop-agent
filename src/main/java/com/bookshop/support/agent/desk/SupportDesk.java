@@ -39,7 +39,7 @@ import com.bookshop.support.transcript.TranscriptRepository;
 
 /**
  * Every entry point into a run of the support agent: a customer message ({@link #handle}) and
- * Sam's decision resuming a paused run ({@link #decide}). Writes the transcript.
+ * the staff decision resuming a paused run ({@link #decide}). Writes the transcript.
  */
 @Slf4j
 @Service
@@ -62,7 +62,7 @@ public class SupportDesk {
     private final EscalationRepository escalations;
 
     /**
-     * Chats whose run is resuming after Sam's decision.
+     * Chats whose run is resuming after the staff decision.
      */
     private final Set<String> resuming = ConcurrentHashMap.newKeySet();
 
@@ -82,7 +82,7 @@ public class SupportDesk {
     /**
      * @throws SessionCustomerMismatchException if the session belongs to another customer
      * @throws SessionBusyException             if the session is still answering a previous message
-     * @throws AwaitingApprovalException        if the session waits for Sam's decision
+     * @throws AwaitingApprovalException        if the session waits for the staff decision
      */
     public ChatTurn handle(String sessionId, String customerId, String text) {
         if (!sessions.bind(sessionId, customerId).equals(customerId)) {
@@ -118,16 +118,17 @@ public class SupportDesk {
         }
         List<ToolCallRecord> calls = toolCalls.drain(runId.runId());
         TriageResult triage = triageResults.drain(runId.runId());
-        transcript.append(sessionId, Author.HAZEL, reply, metadata(calls, triage, null));
+        transcript.append(sessionId, Author.SUPPORT_ASSISTANT, reply, metadata(calls, triage, null));
         return new ChatTurn(reply, calls, false, triage, isEscalated(sessionId));
     }
 
     /**
-     * The run created an approval request and waits for Sam: show the fixed line.
+     * The run created an approval request and waits for staff: show the fixed line.
      */
     private ChatTurn paused(String sessionId, RunIdentification runId, InteractionRequiredException ex) {
         long approvalId = ((ApprovalPending) ex.getPayload()).approvalId();
-        // The request step stored the run id on the row, so Sam's decision resumes the right run
+        // The request step stored the run id on the row, so the staff decision resumes the right
+        // run
         String storedRunId = approvals.findById(approvalId).map(ApprovalRequest::runId).orElse(null);
         if (!ex.getRunId().runId().equals(storedRunId)) {
             throw new IllegalStateException("Approval " + approvalId + " is for run " + storedRunId
@@ -135,7 +136,7 @@ public class SupportDesk {
         }
         List<ToolCallRecord> calls = toolCalls.drain(runId.runId());
         TriageResult triage = triageResults.drain(runId.runId());
-        transcript.append(sessionId, Author.HAZEL, WAITING_REPLY, metadata(calls, triage, approvalId));
+        transcript.append(sessionId, Author.SUPPORT_ASSISTANT, WAITING_REPLY, metadata(calls, triage, approvalId));
         return new ChatTurn(WAITING_REPLY, calls, true, triage, isEscalated(sessionId));
     }
 
@@ -147,17 +148,17 @@ public class SupportDesk {
     }
 
     /**
-     * Whether the chat waits for Sam: a PENDING request, or his decision still resuming the run
-     * (the follow-up isn't written yet, so the chat stays locked).
+     * Whether the chat waits for staff: a PENDING request, or the staff decision still resuming the
+     * run (the follow-up isn't written yet, so the chat stays locked).
      */
     public boolean isAwaitingApproval(String sessionId) {
         return resuming.contains(sessionId) || approvals.findPendingForSession(sessionId).isPresent();
     }
 
     /**
-     * Sam's decision: resumes the paused run, which carries out an approved action and has Hazel
-     * write the follow-up. Idempotent: only the call that moves the request out of PENDING
-     * resumes the run; any other call returns the request as it is and changes nothing.
+     * The staff decision: resumes the paused run, which carries out an approved action and has the
+     * support assistant write the follow-up. Idempotent: only the call that moves the request out
+     * of PENDING resumes the run; any other call returns the request as it is and changes nothing.
      *
      * @return the request after the decision
      * @throws SessionBusyException if a run on the chat is in progress: try again shortly
@@ -193,19 +194,21 @@ public class SupportDesk {
         } catch (RuntimeException ex) {
             reply = failed(sessionId, runId, ex);
         }
-        transcript.append(sessionId, Author.HAZEL, reply,
+        transcript.append(sessionId, Author.SUPPORT_ASSISTANT, reply,
                 Map.of("toolCalls", toolCalls.drain(runId.runId()), "approvalId", request.id()));
     }
 
     private String failed(String sessionId, RunIdentification runId, RuntimeException ex) {
         log.warn("Run {} of session {} failed", runId.runId(), sessionId, ex);
         transcript.append(sessionId, Author.SYSTEM,
-                "Hazel's run failed: " + describe(ex) + " (run " + runId.runId() + "; details in the server log)",
+                "The support assistant's run failed: " + describe(ex) + " (run " + runId.runId()
+                        + "; details in the server log)",
                 Map.of("runId", runId.runId()));
         // A request the failed run created but never paused on would lock the chat for good
         approvals.findByRunId(runId.runId())
                 .filter(request -> request.status() == ApprovalRequest.Status.PENDING && !resuming.contains(sessionId))
-                .ifPresent(request -> approvals.decide(request.id(), false, "Closed by the system: Hazel's run failed."));
+                .ifPresent(request -> approvals.decide(request.id(), false,
+                        "Closed by the system: the support assistant's run failed."));
         return TROUBLE_REPLY;
     }
 

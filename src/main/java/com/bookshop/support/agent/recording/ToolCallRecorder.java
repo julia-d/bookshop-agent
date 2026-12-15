@@ -12,10 +12,10 @@ import org.springframework.stereotype.Component;
 import com.bookshop.support.agent.tool.ToolRefusal;
 
 /**
- * Records the tool calls of each run, keyed by run id. Installed on the top-level agent, so
- * it also sees the tool calls of the Hazel subagent. A call refused by a tool call limit
- * never reaches the tool, so it isn't recorded. Failed calls show only a {@link ToolRefusal}
- * message: the records reach the customer page's Behind-the-scenes panel.
+ * Records the tool calls of each run, keyed by run id. Installed on the top-level agent, so it also
+ * sees the tool calls of the support assistant subagent. A call refused by a tool call limit never
+ * reaches the tool, so it isn't recorded. Failed calls show only a {@link ToolRefusal} message: the
+ * records reach the customer page's Behind-the-scenes panel.
  */
 @Component
 public class ToolCallRecorder implements ToolCallInterceptor {

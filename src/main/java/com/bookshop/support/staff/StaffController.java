@@ -36,8 +36,8 @@ import com.bookshop.support.staff.dto.EscalationViewDto;
 import com.bookshop.support.staff.dto.ReplyRequestDto;
 
 /**
- * Sam's staff API (SPEC 6.8): the approvals queue and his decisions, and the escalation
- * tickets and his replies.
+ * The staff API (SPEC 6.8): the approvals queue and staff decisions, and the escalation
+ * tickets and staff replies.
  */
 @RestController
 @RequestMapping("/api/staff")
@@ -92,7 +92,7 @@ class StaffController {
         return escalationRepository.findAll().stream().map(ticket -> view(ticket, names)).toList();
     }
 
-    /** Sam's reply to an escalated chat, with an optional goodwill voucher code. */
+    /** A staff reply to an escalated chat, with an optional goodwill voucher code. */
     @PostMapping("/escalations/{id}/reply")
     EscalationViewDto reply(@PathVariable long id, @RequestBody @Valid ReplyRequestDto body) {
         Escalation ticket = staffReplies.reply(id, body.text(), body.voucherCode())

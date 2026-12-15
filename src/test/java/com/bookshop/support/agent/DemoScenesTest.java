@@ -1,7 +1,7 @@
 package com.bookshop.support.agent;
 
-import static com.bookshop.support.testing.HazelScript.proposesRefund;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesRefund;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -104,10 +104,11 @@ class DemoScenesTest {
         assertThat(names(scene1.get("toolCalls"))).containsExactly("findOrders", "trackShipment");
         assertThat(scene1.get("toolCalls").get(1).get("arguments").asString()).contains("AA-1042");
         assertThat(scene1.get("toolCalls").get(1).get("result").asString()).contains("Parcelway", "PW-88231407");
-        assertThat(names(lastHazelRow(getChat()).get("metadata").get("toolCalls")))
+        assertThat(names(lastSupportAssistantRow(getChat()).get("metadata").get("toolCalls")))
             .as("tool calls visible to the panel").containsExactly("findOrders", "trackShipment");
 
-        // Filler: compaction happens, and the scene 1 return mention leaves Hazel's window
+        // Filler: compaction happens, and the scene 1 return mention leaves the support assistant's
+        // window
         for (int i = 0; i < FILLER.size(); i++) {
             chatModel.reply(says("Filler answer " + (i + 1)));
             postChat(FILLER.get(i));
@@ -117,7 +118,8 @@ class DemoScenesTest {
         assertThat(sessionService.getActiveMessages(SESSION)).extracting(Message::getText)
             .noneMatch(text -> text.contains("duplicate gift"));
 
-        // Scene 2: refund proposed, validated, paused for Sam, approved, refunded once, follow-up shown
+        // Scene 2: refund proposed, validated, paused for staff, approved, refunded once, follow-up
+        // shown
         chatModel.reply(proposesRefund("I've passed this to Sam, our shop manager.", "AA-1043", "Tiny Engineers",
                 "DAMAGED"));
         JsonNode scene2 = postChat("My copy of Tiny Engineers arrived with a torn cover.");
@@ -141,7 +143,7 @@ class DemoScenesTest {
         assertOneRefundOfOneCopy(jdbc, approvalId);
         JsonNode afterApproval = getChat();
         assertThat(afterApproval.get("awaitingApproval").asBoolean()).isFalse();
-        assertThat(lastHazelRow(afterApproval).get("text").asString())
+        assertThat(lastSupportAssistantRow(afterApproval).get("text").asString())
             .isEqualTo("Good news: Sam approved your refund for Tiny Engineers.");
 
         // Scene 3: conversation_search recalls the compacted return mention
@@ -150,17 +152,18 @@ class DemoScenesTest {
         JsonNode scene3 = postChat("What about the return I mentioned earlier?");
         assertThat(names(scene3.get("toolCalls"))).containsExactly("conversation_search");
         assertThat(scene3.get("toolCalls").get(0).get("result").asString()).contains("Clouds for Curious Kids");
-        assertThat(names(lastHazelRow(getChat()).get("metadata").get("toolCalls")))
+        assertThat(names(lastSupportAssistantRow(getChat()).get("metadata").get("toolCalls")))
             .as("visible to the panel").containsExactly("conversation_search");
 
-        // Scene 4: triage escalates, URGENT ticket with summary and scores, Sam's reply in the chat
+        // Scene 4: triage escalates, URGENT ticket with summary and scores, the staff reply in the
+        // chat
         when(decisionModel.call(any(DecisionInput.class), anyMap())).thenReturn(TriageScript.angry());
         chatModel.replyWhen("You write escalation summaries", SUMMARY)
             .reply(says("I'm so sorry, Maya. Sam, our shop manager, has your case and will get back to you."));
         JsonNode scene4 = postChat("This is the THIRD time I'm writing about my late order!");
         assertThat(scene4.get("escalated").asBoolean()).isTrue();
         assertThat(scene4.get("triage").get("escalate").asBoolean()).isTrue();
-        assertThat(chatModel.lastPrompt().getInstructions()).as("Hazel switches to the calm tone")
+        assertThat(chatModel.lastPrompt().getInstructions()).as("the support assistant switches to the calm tone")
             .anySatisfy(message -> assertThat(message.getText()).contains(EscalationNoteAdvisor.NOTE));
         JsonNode ticket = getJson("/api/staff/escalations").get(0);
         assertThat(ticket.get("sessionId").asString()).isEqualTo(SESSION);
@@ -180,7 +183,7 @@ class DemoScenesTest {
         assertThat(afterReply.get("awaitingApproval").asBoolean()).as("escalation never locks the input").isFalse();
     }
 
-    /** Scene R: stop the app while scene 2 waits for Sam, start it again, approve over HTTP. */
+    /** Scene R: stop the app while scene 2 waits for staff, start it again, approve over HTTP. */
     @Test
     void sceneRestartFinishesTheRefundOnceAfterARestart(@TempDir Path data) {
         long approvalId;
@@ -220,7 +223,8 @@ class DemoScenesTest {
             assertOneRefundOfOneCopy(second.getBean(JdbcClient.class), approvalId);
             JsonNode chat = parse(http.get().uri("/api/chat/restart-demo").retrieve().body(String.class));
             assertThat(chat.get("awaitingApproval").asBoolean()).isFalse();
-            assertThat(lastHazelRow(chat).get("text").asString()).isEqualTo("Good news: Sam approved your refund.");
+            assertThat(lastSupportAssistantRow(chat).get("text").asString())
+                .isEqualTo("Good news: Sam approved your refund.");
             // Deciding again changes nothing
             assertThat(parse(http.post()
                 .uri("/api/staff/approvals/" + approvalId)
@@ -313,14 +317,14 @@ class DemoScenesTest {
         return StreamSupport.stream(toolCalls.spliterator(), false).map(call -> call.get("name").asString()).toList();
     }
 
-    private static JsonNode lastHazelRow(JsonNode chat) {
+    private static JsonNode lastSupportAssistantRow(JsonNode chat) {
         JsonNode found = null;
         for (JsonNode entry : chat.get("transcript")) {
-            if (entry.get("author").asString().equals("HAZEL")) {
+            if (entry.get("author").asString().equals("SUPPORT_ASSISTANT")) {
                 found = entry;
             }
         }
-        assertThat(found).as("a HAZEL row").isNotNull();
+        assertThat(found).as("a SUPPORT_ASSISTANT row").isNotNull();
         return found;
     }
 

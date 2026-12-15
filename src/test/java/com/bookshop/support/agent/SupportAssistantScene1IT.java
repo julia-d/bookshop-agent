@@ -34,7 +34,7 @@ import com.bookshop.support.agent.desk.SupportDeskUtil;
 @Tag("ollama")
 @SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:scene1;DB_CLOSE_DELAY=-1",
         "logging.level.org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor=debug" })
-class HazelScene1IT {
+class SupportAssistantScene1IT {
 
     /**
      * Diagnostic: logs every model call (order 0 runs inside the tool-calling loop, which sits
@@ -48,7 +48,7 @@ class HazelScene1IT {
             return builder -> builder.defaultAdvisors(SimpleLoggerAdvisor.builder()
                 .requestToString(request -> "[scene1] model call, " + request.prompt().getInstructions().size()
                         + " messages")
-                .responseToString(HazelScene1IT::describe)
+                .responseToString(SupportAssistantScene1IT::describe)
                 .order(0)
                 .build());
         }
@@ -136,7 +136,7 @@ class HazelScene1IT {
     SupportDesk supportDesk;
 
     @Test
-    void hazelTracksTheDelayedOrder() {
+    void supportAssistantTracksTheDelayedOrder() {
         long start = System.nanoTime();
         ChatTurn turn = supportDesk.handle("scene1-" + UUID.randomUUID(), "maya", """
                 Where is my order? It's been a week. Oh, and I'll want to return Clouds for Curious Kids, \

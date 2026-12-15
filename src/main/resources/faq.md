@@ -1,7 +1,7 @@
 # Acorn & Atlas FAQ
 
 Acorn & Atlas is a fictional bookstore made up for a demo. Its people and books are invented.
-Each "## " section is one FAQ entry: Hazel's searchFaq tool returns the best two.
+Each "## " section is one FAQ entry: the support assistant's searchFaq tool returns the best two.
 
 ## Shipping times and delivery
 Standard shipping takes 3–5 business days. Express shipping takes 1–2 business days.

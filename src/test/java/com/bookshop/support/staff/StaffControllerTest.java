@@ -1,7 +1,7 @@
 package com.bookshop.support.staff;
 
-import static com.bookshop.support.testing.HazelScript.proposesRefund;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesRefund;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -51,7 +51,7 @@ class StaffControllerTest {
     }
 
     @Test
-    void samSeesThePendingRefundAndApprovesItOnce() {
+    void staffSeeThePendingRefundAndApproveItOnce() {
         chatModel.reply(proposesRefund("I've passed it to Sam.", "AA-1043", "Tiny Engineers", "DAMAGED"));
         assertThat(mvc.post()
             .uri("/api/chat/staff-maya")
@@ -104,7 +104,7 @@ class StaffControllerTest {
     }
 
     @Test
-    void samSeesTheEscalationAndRepliesWithAVoucher() {
+    void staffSeeTheEscalationAndReplyWithAVoucher() {
         when(decisionModel.call(any(DecisionInput.class), anyMap())).thenReturn(TriageScript.angry());
         chatModel.replyWhen("You write escalation summaries", "- Customer: Maya\n- Problem: late\n- Tried: nothing yet")
             .reply(says("Sam has your case."));

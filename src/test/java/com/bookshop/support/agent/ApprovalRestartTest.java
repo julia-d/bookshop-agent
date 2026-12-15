@@ -1,6 +1,6 @@
 package com.bookshop.support.agent;
 
-import static com.bookshop.support.testing.HazelScript.proposesRefund;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesRefund;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.mock;
@@ -35,7 +35,7 @@ import com.bookshop.support.transcript.TranscriptRepository;
 import com.bookshop.support.transcript.entity.TranscriptEntry;
 
 /**
- * Scene R (SPEC 5): the app stops while a run waits for Sam, starts again, and his approval
+ * Scene R (SPEC 5): the app stops while a run waits for staff, starts again, and the staff approval
  * finishes the run exactly once. Two application contexts one after the other, on the same H2
  * file and the real {@link FileCheckpointStore}, both in a temp directory.
  */
@@ -78,7 +78,8 @@ class ApprovalRestartTest {
 
             assertThat(decided.status()).isEqualTo(ApprovalRequest.Status.APPROVED);
             assertThat(second.getBean(RefundRepository.class).findByApproval(approvalId)).hasSize(1);
-            // Only the follow-up was asked for: Hazel's proposal came from the checkpoint
+            // Only the follow-up was asked for: the support assistant's proposal came from the
+            // checkpoint
             assertThat(model.getPrompts()).hasSize(1);
             List<TranscriptEntry> entries = second.getBean(TranscriptRepository.class).list("restart-maya");
             assertThat(entries).extracting(TranscriptEntry::text)

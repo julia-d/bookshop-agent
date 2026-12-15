@@ -19,12 +19,12 @@ import com.bookshop.support.shop.dto.OrderSummaryDto;
 import com.bookshop.support.shop.dto.TrackingDto;
 
 /**
- * Hazel's read-only tools. The customer is never a tool parameter: each tool reads the
- * {@link ExecutionContext} of the run from the {@link ToolContext} and maps its session id to
+ * The support assistant's read-only tools. The customer is never a tool parameter: each tool reads
+ * the {@link ExecutionContext} of the run from the {@link ToolContext} and maps its session id to
  * the customer the session is bound to.
  */
 @Component
-public class HazelTools {
+public class SupportAssistantTools {
 
     /** No order data in it: the format only, never a real order id. */
     public static final String MISSING_ORDER_ID = "The orderId argument is missing. Call trackShipment again with only "
@@ -38,7 +38,8 @@ public class HazelTools {
 
     private final SessionRecallTools recall;
 
-    public HazelTools(OrderRepository orders, Faq faq, ChatSessionRepository sessions, SessionRecallTools recall) {
+    public SupportAssistantTools(OrderRepository orders, Faq faq, ChatSessionRepository sessions,
+            SessionRecallTools recall) {
         this.orders = orders;
         this.faq = faq;
         this.sessions = sessions;
@@ -56,7 +57,8 @@ public class HazelTools {
             ToolContext toolContext) {
         String id = normalize(orderId);
         if (id.isEmpty()) {
-            // Small models fill in other fields and leave the id out; "no order found" sent them looping
+            // Small models fill in other fields and leave the id out; "no order found" sent them
+            // looping
             throw new ToolRefusal(MISSING_ORDER_ID);
         }
         return orders.findTracking(id, customerId(toolContext))

@@ -1,7 +1,7 @@
 package com.bookshop.support.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 
 import java.util.List;
 
@@ -21,9 +21,9 @@ import com.bookshop.support.session.SessionMemoryInspector;
 import com.bookshop.support.testing.OfflineSpringBootTest;
 
 /**
- * Hazel's memory of a chat (SPEC 6.4) through whole runs: the session feature on the
- * top-level agent with the default settings, compaction once 8 turns are reached keeping
- * the last 4, and recall of compacted messages with {@code conversation_search}.
+ * The support assistant's memory of a chat (SPEC 6.4) through whole runs: the session feature on
+ * the top-level agent with the default settings, compaction once 8 turns are reached keeping the
+ * last 4, and recall of compacted messages with {@code conversation_search}.
  */
 @OfflineSpringBootTest
 @DirtiesContext
@@ -45,7 +45,7 @@ class SessionMemoryTest {
     SessionMemoryInspector inspector;
 
     @Test
-    void hazelSeesThePreviousTurnButNotItsToolExchanges() {
+    void supportAssistantSeesThePreviousTurnButNotItsToolExchanges() {
         chatModel.replyWithToolCall("findOrders", "{}").reply(says("You have two orders, AA-1042 and AA-1043."));
         supportDesk.handle("mem-continuity", "maya", "What did I order?");
 
@@ -53,8 +53,9 @@ class SessionMemoryTest {
         supportDesk.handle("mem-continuity", "maya", "Which one is late?");
 
         List<Message> secondTurnPrompt = chatModel.lastPrompt().getInstructions();
-        // Hazel's earlier reply is stored as she wrote it: her structured answer. The JSON format
-        // instructions go with the current message to the model only, never into the session.
+        // The support assistant's earlier reply is stored as it was written: its structured answer.
+        // The JSON format instructions go with the current message to the model only, never into
+        // the session.
         assertThat(texts(secondTurnPrompt)).hasSize(3)
             .startsWith("What did I order?", says("You have two orders, AA-1042 and AA-1043."));
         assertThat(texts(secondTurnPrompt).get(2)).startsWith("Which one is late?").contains("JSON");
@@ -110,7 +111,10 @@ class SessionMemoryTest {
         supportDesk.handle(session, "maya", "Message " + turn);
     }
 
-    /** The conversation's texts, without Hazel's system prompt (sent with each call, never stored). */
+    /**
+     * The conversation's texts, without the support assistant's system prompt (sent with each call,
+     * never stored).
+     */
     private static List<String> texts(List<Message> messages) {
         return messages.stream().filter(message -> !(message instanceof SystemMessage)).map(Message::getText).toList();
     }

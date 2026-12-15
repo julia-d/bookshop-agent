@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Sam's reply to an escalated chat. A blank voucher code means no voucher.
+ * A staff reply to an escalated chat. A blank voucher code means no voucher.
  */
 public record ReplyRequestDto(@NotBlank @Size(max = 2000) String text,
         @Pattern(regexp = "\\s*([A-Za-z0-9-]{1,32}\\s*)?",

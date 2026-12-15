@@ -1,9 +1,9 @@
 package com.bookshop.support.agent;
 
-import static com.bookshop.support.testing.HazelScript.proposesAddress;
-import static com.bookshop.support.testing.HazelScript.proposesCancel;
-import static com.bookshop.support.testing.HazelScript.proposesRefund;
-import static com.bookshop.support.testing.HazelScript.says;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesAddress;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesCancel;
+import static com.bookshop.support.testing.SupportAssistantScript.proposesRefund;
+import static com.bookshop.support.testing.SupportAssistantScript.says;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -36,8 +36,8 @@ import com.bookshop.support.transcript.TranscriptRepository;
 import com.bookshop.support.transcript.entity.TranscriptEntry;
 
 /**
- * Hazel proposes, the app validates, the run pauses for Sam, his decision resumes it (SPEC 4.2,
- * 6.1). Scripted chat model, in-memory checkpoints.
+ * The support assistant proposes, the app validates, the run pauses for staff, the staff decision
+ * resumes it (SPEC 4.2, 6.1). Scripted chat model, in-memory checkpoints.
  */
 @OfflineSpringBootTest
 @DirtiesContext
@@ -77,7 +77,7 @@ class ApprovalFlowTest {
     }
 
     @Test
-    void anApprovedRefundRefundsOneCopyAndHazelConfirmsIt() {
+    void anApprovedRefundRefundsOneCopyAndTheSupportAssistantConfirmsIt() {
         ChatTurn turn = askForRefund("flow-approve");
 
         assertThat(turn.awaitingApproval()).isTrue();
@@ -86,7 +86,7 @@ class ApprovalFlowTest {
         ApprovalRequest pending = approvals.findPendingForSession("flow-approve").orElseThrow();
         assertThat(pending.action().describe())
             .isEqualTo("refund of one copy of Tiny Engineers: Bridges & Towers (15.99) from order AA-1043, reason DAMAGED");
-        // Nothing of the paused run is in Hazel's memory yet
+        // Nothing of the paused run is in the support assistant's memory yet
         assertThat(sessionService.getActiveMessages("flow-approve")).isEmpty();
 
         chatModel.reply("Good news: Sam approved your refund for Tiny Engineers.");
@@ -99,10 +99,10 @@ class ApprovalFlowTest {
             assertThat(refund.bookId()).isEqualTo("tiny-engineers");
             assertThat(refund.amount()).isEqualByComparingTo(new BigDecimal("15.99"));
         });
-        // Hazel wrote the follow-up from a private note about the outcome
+        // The support assistant wrote the follow-up from a private note about the outcome
         assertThat(lastUserText()).contains("Sam approved the refund of one copy of Tiny Engineers",
                 "So sorry about the cover!");
-        assertThat(lastTranscript("flow-approve").author()).isEqualTo(Author.HAZEL);
+        assertThat(lastTranscript("flow-approve").author()).isEqualTo(Author.SUPPORT_ASSISTANT);
         assertThat(lastTranscript("flow-approve").text())
             .isEqualTo("Good news: Sam approved your refund for Tiny Engineers.");
         // Session memory: the whole turn once, without the note
@@ -130,7 +130,7 @@ class ApprovalFlowTest {
     }
 
     @Test
-    void aDeclinedRefundChangesNothingAndHazelUsesSamsNote() {
+    void aDeclinedRefundChangesNothingAndTheSupportAssistantUsesTheStaffNote() {
         askForRefund("flow-decline");
         long id = approvals.findPendingForSession("flow-decline").orElseThrow().id();
 
@@ -166,7 +166,7 @@ class ApprovalFlowTest {
     }
 
     @Test
-    void anInvalidProposalNeverReachesSamAndHazelExplainsWhy() {
+    void anInvalidProposalNeverReachesStaffAndTheSupportAssistantExplainsWhy() {
         chatModel.replyWithToolCall("findOrders", "{}")
             .reply(proposesCancel("I'll ask Sam to cancel it.", "AA-1045"))
             .reply("I'm sorry, your order has already shipped, so it can't be cancelled.");
@@ -184,7 +184,7 @@ class ApprovalFlowTest {
     }
 
     @Test
-    void aMessageWhileWaitingForSamIsRefused() {
+    void aMessageWhileWaitingForStaffIsRefused() {
         askForRefund("flow-locked");
 
         assertThatExceptionOfType(AwaitingApprovalException.class)
@@ -238,7 +238,7 @@ class ApprovalFlowTest {
     }
 
     @Test
-    void aFollowUpInHazelsJsonShapeIsShownAsPlainText() {
+    void aFollowUpInTheSupportAssistantJsonShapeIsShownAsPlainText() {
         askForRefund("flow-json");
         long id = approvals.findPendingForSession("flow-json").orElseThrow().id();
 

@@ -128,7 +128,7 @@ select, input[type=text], textarea {
 .bubble .who { display: block; font-size: .75rem; color: var(--muted); margin-bottom: .15rem; }
 .bubble.customer { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .bubble.customer .who { color: #f3dfcc; }
-.bubble.hazel { align-self: flex-start; background: #f3ede4; border-bottom-left-radius: 4px; }
+.bubble.support_assistant { align-self: flex-start; background: #f3ede4; border-bottom-left-radius: 4px; }
 .bubble.staff { align-self: flex-start; background: var(--accent-soft); border: 1px solid #e3c9ad; border-bottom-left-radius: 4px; }
 .bubble.typing { color: var(--muted); font-style: italic; }
 

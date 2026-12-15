@@ -75,7 +75,7 @@ class ActionValidatorTest {
     }
 
     @Test
-    void aTooLongAddressIsRejectedBeforeSamSeesIt() {
+    void aTooLongAddressIsRejectedBeforeStaffSeesIt() {
         assertThat(validator.validate(address("AA-1044", "x".repeat(301)), "daniel").rejection())
             .isEqualTo("The new delivery address is too long.");
     }
