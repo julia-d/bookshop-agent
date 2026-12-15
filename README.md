@@ -37,13 +37,13 @@ Then open two browser tabs:
 - <http://localhost:8080/staff.html>: the staff page, with approvals and escalations.
 
 **Models and hardware:**
-- **First start:** the app pulls the two models if they're missing, about 2 GB:
-  - `qwen3:1.7b`, the chat model, with thinking on;
+- **First start:** the app pulls the two models if they're missing, about 3.5 GB:
+  - `qwen3.5:2b`, the chat model, with thinking on;
   - `d1-omni:600m`, the decision model used for triage.
 - **Ollama version:** the decision endpoint needs Ollama 0.40.4 or newer, so the compose file pins `0.40.21`.
 - **Speed:** the models are deliberately small. On a CPU-only laptop one answer still takes from 30 seconds to
   several minutes.
-- **Memory:** give Docker at least 4 GB. The chat model alone takes about 2.4 GB, and the app container is capped
+- **Memory:** give Docker at least 4 GB. The chat model alone takes about 2.5 GB, and the app container is capped
   at 768 MB.
 - **macOS:** Docker has no GPU access there, so run Ollama on the host (`ollama serve`) and use
   `docker compose up --build`.
@@ -54,7 +54,7 @@ Then open two browser tabs:
 **Without Docker:** Java 25 and an Ollama on `localhost:11434`, then:
 
 ```bash
-ollama pull qwen3:1.7b && ollama pull d1-omni:600m
+ollama pull qwen3.5:2b && ollama pull d1-omni:600m
 ./mvnw spring-boot:run
 ```
 
@@ -119,7 +119,7 @@ flowchart TB
     end
 
     subgraph Ollama
-        qwen["qwen3:1.7b<br/>chat"]
+        qwen["qwen3.5:2b<br/>chat"]
         d1["d1-omni:600m<br/>decisions"]
     end
 
@@ -194,7 +194,7 @@ Model and tool failures are not HTTP errors: the customer gets the support assis
 ## Known limitations
 
 - **The local model is the weak link.**
-  - `qwen3:1.7b` was picked as a minimum laptop capacity. It sometimes:
+  - `qwen3.5:2b` was picked as a minimum laptop capacity. Small models like it sometimes:
     - skips a tool;
     - sends a tool the wrong arguments;
     - loops on lookups;
